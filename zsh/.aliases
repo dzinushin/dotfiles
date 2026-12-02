@@ -53,13 +53,14 @@ alias dctprf='docker container prune -f'
 
 
 ###########################################################
-# trans alias
-alias trans="trans -e bing"
-alias tren="trans en:ru"
-alias en="trans en:ru"
-alias ens="trans en:ru --speak"
-alias trru="trans ru:en"
-alias ru="trans ru:en"
+# trans: google (with dictionary), bing as fallback when google fails
+unalias trans tran 2>/dev/null
+tran() { command trans -e google "$@" 2>/dev/null || command trans -e bing "$@"; }
+alias tren="tran en:ru"
+alias en="tran en:ru"
+alias ens="tran en:ru --speak"
+alias trru="tran ru:en"
+alias ru="tran ru:en"
 
 ###########################################################
 # yc cli aliases
