@@ -16,10 +16,9 @@ pyenv install --skip-existing $PYVER && pyenv global $PYVER
 # how delete:
 #   stow -D <pkg-name> -t $HOME
 # for example:
-#   stow -D bindir -t $HOME
+#   stow -D vim -t $HOME
 stow git -t $HOME
 stow zsh -t $HOME
-stow bindir -t $HOME
 stow vim -t $HOME
 stow postgresql -t $HOME
 stow zed -t $HOME/.config/zed

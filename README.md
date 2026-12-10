@@ -45,11 +45,16 @@ git clone git@github.com:dzinushin/dotfiles.git ~/dotfiles && ~/dotfiles/init.sh
 
 ## stow
 
-`init.sh` раскладывает ссылками пакеты `git`, `zsh`, `bindir`, `vim` в `$HOME`, `zed` в `~/.config/zed`
+`init.sh` раскладывает ссылками пакеты `git`, `zsh`, `vim`, `postgresql` в `$HOME`, `zed` в `~/.config/zed`
 и каталог `dot_config` в `~/.config` (цель и исключения — в `dot_config/.stowrc`). Корневой `.stowrc`
 не даёт разложить `.claude` и `.DS_Store`. Снять пакет: `stow -D <пакет> -t $HOME`, `dot_config` —
 `cd dot_config && stow -D .`.
 
+## Скрипты
+
+Свои скрипты лежат в `bin/` и попадают в `PATH` прямо оттуда (`zsh/.zshrc`), без stow:
+новый скрипт доступен сразу, достаточно бита исполнения.
+
 ## Тесты
 
-`tests/ppg_test.sh` — тесты `bindir/bin/ppg`. Лежат вне пакетов stow, чтобы не попасть в `$HOME`.
+`tests/ppg_test.sh` — тесты `bin/ppg`.

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# gitea-org-download — clone all repositories of a Gitea organization
-# Usage: gitea-org-download <org> [target-dir]
+# gitea-clone-org — clone all repositories of a Gitea organization
+# Usage: gitea-clone-org <org> [target-dir]
 #
 # Reads connection settings from the tea CLI config.
 # Skips repositories that already exist in the target directory.

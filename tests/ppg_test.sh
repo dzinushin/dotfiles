@@ -5,7 +5,7 @@
 
 set -uo pipefail
 
-PPG="$(cd "$(dirname "$0")/../bindir/bin" && pwd)/ppg"
+PPG="$(cd "$(dirname "$0")/../bin" && pwd)/ppg"
 failures=0
 
 setup() {

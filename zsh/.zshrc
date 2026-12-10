@@ -64,7 +64,7 @@ if [ -d "$HOME/.config/agterm" ]; then
 fi
 # <<< agterm agent-status <<<
 
-export PATH=~/bin:$PATH
+export PATH=~/dotfiles/bin:$PATH
 
 export GOPATH=$HOME/go
 export PATH=$GOPATH/bin:$PATH
