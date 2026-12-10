@@ -1,6 +1,6 @@
 # Навигация по коду — шпаргалка
 
-Под этот конфиг: Neovim 0.12, свои маппинги из `lua/config/keymaps.lua`, Telescope, neo-tree
+Под этот конфиг: Neovim 0.13, свои маппинги из `lua/config/keymaps.lua`, Telescope, neo-tree
 и `intellij-lsp.nvim` для Java/Kotlin. В скобках — аналог в IDEA.
 
 ## LSP: переходы по коду

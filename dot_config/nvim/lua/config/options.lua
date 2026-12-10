@@ -44,7 +44,7 @@ vim.o.smartcase = true -- ignore case only when there's no Uppercase char
 vim.o.undofile = true
 
 
--- foldmethod/foldexpr выставляются пер-буферно в config/autocmds.lua:
+-- foldmethod/foldexpr выставляются пер-буферно в plugins/treesitter.lua:
 -- глобальный treesitter-foldexpr ломает фолды там, где парсера нет
 vim.o.foldenable = true
 -- всё развёрнуто при открытии файла, но zc/za работают сразу, без :set foldenable
@@ -79,6 +79,9 @@ vim.o.winborder = "rounded"
 
 -- диагностика по умолчанию видна только значком в signcolumn и подчёркиванием —
 -- текст ошибки показываем под строкой с курсором (virtual_lines, 0.11)
+-- с 0.13 current_line обновляется по CursorHold, то есть через 'updatetime' после
+-- остановки курсора: на дефолтных 4000 мс текст ошибки запаздывает на 4 секунды
+vim.o.updatetime = 250
 vim.diagnostic.config({
   virtual_lines = { current_line = true },
   severity_sort = true,

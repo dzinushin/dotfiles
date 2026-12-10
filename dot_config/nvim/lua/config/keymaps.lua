@@ -3,16 +3,21 @@ local map = vim.keymap.set
 map("n", ";", ":", { desc = "enter command mode" })
 
 -- use Ctrl-HJKL convention jumps.
--- <C-L> при этом теряет дефолт (redraw + nohlsearch); nohlsearch перевешен на <esc>,
--- а перерисовка осталась за :redraw!
+-- <C-L> при этом теряет дефолт (redraw + nohlsearch + снятие мультикурсоров 0.13);
+-- nohlsearch и мультикурсоры перевешены на <esc>, а перерисовка осталась за :redraw!
 map("n", "<C-L>", "$", { desc = "end of line" })
 map("n", "<C-H>", "^", { desc = "first non-blank" })
 map("n", "<C-J>", "}", { desc = "next paragraph" })
 map("n", "<C-K>", "{", { desc = "prev paragraph" })
 
--- clear highlights on search when pressing <Esc> in normal mode
--- see `:help hlsearch`
-map("n", "<esc>", "<cmd>nohlsearch<cr>", { desc = "clear search highlight" })
+-- курсоры снимаются очисткой их namespace, как в дефолтном <C-L> (:help mcursor-clear);
+-- gQ возвращает снятые
+map(
+  "n",
+  "<esc>",
+  "<cmd>nohlsearch<bar>call nvim_buf_clear_namespace(0, nvim_create_namespace('nvim.multicursor'), 0, -1)<cr>",
+  { desc = "clear search highlight and multicursors" }
+)
 
 -- save on Ctrl-s. insert-режим намеренно не трогаем: с 0.11 <C-s> там
 -- дефолтный маппинг на vim.lsp.buf.signature_help()

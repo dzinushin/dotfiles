@@ -1,6 +1,6 @@
 # Концепции Neovim
 
-Базовые механизмы, на которых держится этот конфиг. Neovim 0.12, конфиг на Lua,
+Базовые механизмы, на которых держится этот конфиг. Neovim 0.13, конфиг на Lua,
 плагины через lazy.nvim. У каждого раздела — где читать подробнее в `:h`.
 
 ## Порядок старта
@@ -11,6 +11,7 @@
 2. Пользовательский конфиг — `init.lua`. В этом конфиге:
    ```lua
    vim.g.loaded_netrw = 1      -- до плагинов, иначе netrw успевает нарисовать листинг
+   vim.g.loaded_nvim_dir_plugin = 1  -- то же для встроенного обзора каталогов dir (0.13)
    require("config.options")
    require("config.lazy")      -- lazy.setup: ставит и подключает плагины
    require("config.keymaps")
@@ -37,7 +38,7 @@ nvim --startuptime /tmp/startup.log
 |---|---|---|
 | `config` | `~/.config/nvim` | этот конфиг (симлинк на `~/dotfiles/dot_config/nvim`) |
 | `data` | `~/.local/share/nvim` | плагины lazy, серверы mason, бандл intellij-server |
-| `state` | `~/.local/state/nvim` | shada, undo, swap, логи (`lsp.log`) |
+| `state` | `~/.local/state/nvim` | shada, undo, swap; логи с 0.13 в `logs/` (`:log lsp` открывает `lsp.log`) |
 | `cache` | `~/.cache/nvim` | байткод `luac`, индексы intellij-lsp |
 
 ```vim

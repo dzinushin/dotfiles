@@ -33,12 +33,12 @@ vim.api.nvim_create_autocmd("BufRead", {
   end,
 })
 
--- Highlight the yanked text for 200ms
+-- скопированный и вставленный текст подсвечивается на 200 мс
 local highlight_yank_group = vim.api.nvim_create_augroup("HighlightYank", {})
-vim.api.nvim_create_autocmd("TextYankPost", {
+vim.api.nvim_create_autocmd({ "TextYankPost", "TextPutPost" }, {
   group = highlight_yank_group,
   callback = function()
-    vim.hl.on_yank({
+    vim.hl.hl_op({
       higroup = "IncSearch",
       timeout = 200,
     })
