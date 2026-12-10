@@ -12,6 +12,10 @@ brew bundle --file=Brewfile
 PYVER="3.13.3"
 pyenv install --skip-existing $PYVER && pyenv global $PYVER
 
+# node через fnm (из Brewfile): последний релиз линии, он же default; уже установленную версию fnm пропускает
+NODEVER="26"
+fnm install $NODEVER && fnm default $NODEVER
+
 
 # how delete:
 #   stow -D <pkg-name> -t $HOME
