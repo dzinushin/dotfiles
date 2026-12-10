@@ -76,7 +76,30 @@ return {
             end,
           },
         },
+        extensions = {
+          ["ui-select"] = { require("telescope.themes").get_dropdown() },
+        },
       })
+    end,
+  },
+  {
+    -- vim.ui.select в окне Telescope: code actions (gra), а с 0.13 ещё z=,
+    -- :browse oldfiles, :tselect, :recover, :connect
+    "nvim-telescope/telescope-ui-select.nvim",
+    dependencies = { "nvim-telescope/telescope.nvim" },
+    -- плагин грузится при первом вызове vim.ui.select: заглушка подгружает его,
+    -- load_extension подменяет vim.ui.select, и вызов уходит уже в Telescope.
+    -- lazy = true обязателен: без keys/cmd/event lazy грузит спеку на старте,
+    -- а вместе с ней и сам Telescope
+    lazy = true,
+    init = function()
+      vim.ui.select = function(...)
+        require("lazy").load({ plugins = { "telescope-ui-select.nvim" } })
+        return vim.ui.select(...)
+      end
+    end,
+    config = function()
+      require("telescope").load_extension("ui-select")
     end,
   },
   {

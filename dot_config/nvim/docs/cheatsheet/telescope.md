@@ -19,6 +19,9 @@
 | `<leader>fe` | file browser |
 | `:Telescope` | список всех пикеров (например `:Telescope lsp_references`, `:Telescope resume`) |
 
+Выбор из списка (`vim.ui.select`) тоже открывается в Telescope, компактным окном (dropdown):
+code actions (`gra`, `<leader>la`), `z=`, `:browse oldfiles`, `:tselect`, `:recover`, `:connect`.
+
 ## Внутри пикера
 
 Пикер открывается в insert: печатаешь запрос, `<Esc>` переводит в normal, `i` — обратно.

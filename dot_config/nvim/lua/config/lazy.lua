@@ -22,4 +22,6 @@ require("lazy").setup({
   install = { colorscheme = { "tokyonight", "habamax" } },
   -- проверять апдейты, но молча: смотреть их по <leader>u
   checker = { enabled = true, notify = false },
+  -- плагинов на luarocks нет, а без этого :checkhealth lazy ругается на отсутствующий luarocks
+  rocks = { enabled = false },
 })

@@ -19,6 +19,7 @@
 - [telescope.md](docs/cheatsheet/telescope.md) — пикеры, клавиши внутри пикера, file browser
 - [neo-tree.md](docs/cheatsheet/neo-tree.md) — дерево файлов: ходьба, открытие, файловые и git-операции
 - [intellij-lsp.md](docs/cheatsheet/intellij-lsp.md) — Java/Kotlin через intellij-server: код, run/debug, git, сервер
+- [new-in-0.13.md](docs/cheatsheet/new-in-0.13.md) — что изменилось в Neovim 0.13: поведение, мультикурсоры, сеанс, удалённая работа, опции
 
 ## package manager
 
