@@ -12,9 +12,6 @@
   `vim.lsp.completion.enable(..., { autotrigger = true })` и для клиента intellij-lsp, который
   включает его сам по своей опции `autotrigger`. Сейчас безвредно; если `autotrigger = false`
   в плагине понадобится — пропускать его клиент в `LspAttach` по `client.name`.
-- **intellij-lsp: подгрузка после `:cd`.** `cond` проверяет только каталог старта; при
-  `:cd` в проект из открытого nvim плагин не грузится. Если начнёт мешать — грузить по
-  `DirChanged` / `BufReadPre` с проверкой `vim.fs.root`.
 - **lazygit для текущего файла** — `Snacks.lazygit.log_file()` на `<leader>gL`
   (история файла, Show History в IDEA).
 

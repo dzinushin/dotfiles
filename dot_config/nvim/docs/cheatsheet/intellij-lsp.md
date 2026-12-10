@@ -4,9 +4,9 @@ Java/Kotlin через `intellij-server` (движок IDEA по LSP), плаг�
 конфиг — `lua/plugins/intellij-lsp.lua`. Проект в pre-alpha: клавиши и команды могут
 поменяться — сверяться с `:help intellij-lsp`. В скобках — аналог в IDEA.
 
-Плагин включается, только если nvim запущен внутри Maven/Gradle-проекта (`pom.xml`,
-`build.gradle(.kts)`, `settings.gradle(.kts)` в каталоге или выше). `:cd` в проект из уже
-открытого nvim его не подгрузит — нужен перезапуск (`:restart`).
+Плагин включается, только когда рабочий каталог внутри Maven/Gradle-проекта (`pom.xml`,
+`build.gradle(.kts)`, `settings.gradle(.kts)` в каталоге или выше): при старте nvim или после
+`:cd` в проект из уже открытого nvim.
 
 ## Код: навигация и правка
 
