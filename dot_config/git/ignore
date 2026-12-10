@@ -1,0 +1,5 @@
+.idea
+.DS_Store
+*.iml
+.envrc
+**/.claude/settings.local.json
