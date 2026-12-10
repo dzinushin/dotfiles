@@ -42,7 +42,7 @@ brew "duf"
 brew "dust"
 brew "coreutils"
 brew "wget"
-brew "nvm"
+brew "fnm" # версии node; по .nvmrc переключается при cd, см. zsh/.zshrc
 brew "redis"
 brew "lazygit"
 brew "fastfetch"
@@ -98,7 +98,6 @@ brew "gopls"
 
 # java/kotlin: JDK, gradle и kotlin ставит sdkman, см. post_init.sh
 brew "ktlint"
-brew "gradle-completion"
 
 # ИИ
 brew "kardolus/chatgpt-cli/chatgpt-cli", trusted: true
@@ -127,7 +126,6 @@ cask "docker-desktop"
 # k8s
 brew "kubectl"
 brew "kubectx"
-brew "kube-ps1"
 brew "k9s"
 brew "krew"
 brew "minikube"

@@ -6,7 +6,7 @@ set -e
 # --keep-zshrc: ~/.zshrc — ссылка на dotfiles/zsh/.zshrc, установщик не должен её подменять
 [ -d ~/.oh-my-zsh ] || sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended --keep-zshrc
 
-# rcupdate=false: загрузка sdkman уже есть в .zshrc
+# rcupdate=false: sdkman загружает zsh/.zshrc, установщику его менять не нужно
 [ -d ~/.sdkman ] || curl -s "https://get.sdkman.io?rcupdate=false" | bash
 # shellcheck source=/dev/null
 source ~/.sdkman/bin/sdkman-init.sh

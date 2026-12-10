@@ -1,73 +1,12 @@
-# If you come from bash you might have to change your $PATH.
-# export PATH=$HOME/bin:/usr/local/bin:$PATH
-
-# Path to your oh-my-zsh installation.
 export ZSH="$HOME/.oh-my-zsh"
-
-# Set name of the theme to load --- if set to "random", it will
-# load a random theme each time oh-my-zsh is loaded, in which case,
-# to know which specific one was loaded, run: echo $RANDOM_THEME
-# See https://github.com/ohmyzsh/ohmyzsh/wiki/Themes
 ZSH_THEME="robbyrussell"
 
-# Set list of themes to pick from when loading at random
-# Setting this variable when ZSH_THEME=random will cause zsh to load
-# a theme from this variable instead of looking in ~/.oh-my-zsh/themes/
-# If set to an empty array, this variable will have no effect.
-# ZSH_THEME_RANDOM_CANDIDATES=( "robbyrussell" "agnoster" )
+# без дублей в PATH и fpath. FPATH экспортирует brew shellenv (~/.zprofile), поэтому вложенная оболочка
+# (tmux, :terminal в nvim) получает fpath, уже дополненный oh-my-zsh: убираем его каталоги, иначе omz
+# добавит их ещё раз, а .zcompdump будет пересобираться при каждом переходе между уровнями
+typeset -U path fpath
+fpath=(${fpath:#$ZSH/*})
 
-# Uncomment the following line to use case-sensitive completion.
-# CASE_SENSITIVE="true"
-
-# Uncomment the following line to use hyphen-insensitive completion.
-# Case-sensitive completion must be off. _ and - will be interchangeable.
-# HYPHEN_INSENSITIVE="true"
-
-# Uncomment the following line to disable bi-weekly auto-update checks.
-# DISABLE_AUTO_UPDATE="true"
-
-# Uncomment the following line to automatically update without prompting.
-# DISABLE_UPDATE_PROMPT="true"
-
-# Uncomment the following line to change how often to auto-update (in days).
-# export UPDATE_ZSH_DAYS=13
-
-# Uncomment the following line if pasting URLs and other text is messed up.
-# DISABLE_MAGIC_FUNCTIONS=true
-
-# Uncomment the following line to disable colors in ls.
-# DISABLE_LS_COLORS="true"
-
-# Uncomment the following line to disable auto-setting terminal title.
-# DISABLE_AUTO_TITLE="true"
-
-# Uncomment the following line to enable command auto-correction.
-# ENABLE_CORRECTION="true"
-
-# Uncomment the following line to display red dots whilst waiting for completion.
-# COMPLETION_WAITING_DOTS="true"
-
-# Uncomment the following line if you want to disable marking untracked files
-# under VCS as dirty. This makes repository status check for large repositories
-# much, much faster.
-# DISABLE_UNTRACKED_FILES_DIRTY="true"
-
-# Uncomment the following line if you want to change the command execution time
-# stamp shown in the history command output.
-# You can set one of the optional three formats:
-# "mm/dd/yyyy"|"dd.mm.yyyy"|"yyyy-mm-dd"
-# or set a custom format using the strftime function format specifications,
-# see 'man strftime' for details.
-# HIST_STAMPS="mm/dd/yyyy"
-
-# Would you like to use another custom folder than $ZSH/custom?
-# ZSH_CUSTOM=/path/to/new-custom-folder
-
-# Which plugins would you like to load?
-# Standard plugins can be found in ~/.oh-my-zsh/plugins/*
-# Custom plugins may be added to ~/.oh-my-zsh/custom/plugins/
-# Example format: plugins=(rails git textmate ruby lighthouse)
-# Add wisely, as too many plugins slow down shell startup.
 plugins=(
   aliases
   catimg
@@ -83,7 +22,6 @@ plugins=(
   kube-ps1
   kubectl
   redis-cli
-  sdk
   sublime
   ssh
   vi-mode
@@ -93,67 +31,30 @@ plugins=(
 # отключаем авто-проверку обновлений oh-my-zsh (ускоряет старт)
 zstyle ':omz:update' mode disabled
 
-# docker CLI completions — добавляем в fpath до compinit внутри oh-my-zsh.sh
-fpath=(/Users/d.zinusin/.docker/completions $fpath)
-
 # Не показывать Kubernetes в промпте, пока текущий контекст не выбран.
 KUBE_PS1_HIDE_IF_NOCONTEXT=true
+# пробел после kube-ps1 — в его суффиксе: когда он скрыт, в конце промпта не остаётся лишнего пробела
+KUBE_PS1_SUFFIX=') '
 
 source $ZSH/oh-my-zsh.sh
 
-PROMPT=$PROMPT'$(kube_ps1) '
+PROMPT=$PROMPT'$(kube_ps1)'
 
-# User configuration
-
-# export MANPATH="/usr/local/man:$MANPATH"
-
-# You may need to manually set your language environment
-# export LANG=en_US.UTF-8
-
-# Preferred editor for local and remote sessions
-# if [[ -n $SSH_CONNECTION ]]; then
-#   export EDITOR='vim'
-# else
-#   export EDITOR='mvim'
-# fi
 export EDITOR='nvim'
 
 # brew bundle без --file берёт этот Brewfile
 export HOMEBREW_BUNDLE_FILE=~/dotfiles/Brewfile
 
-# Vi mode
-#bindkey -v # enable Vi keybindings
-#export KEYTIMEOUT=1
+[[ -f ~/.aliases ]] && source ~/.aliases
+[[ -f ~/.zsh_functions ]] && source ~/.zsh_functions
 
-# press 'v' in normal mode to launch Vim with current line
-#autoload edit-command-line
-#zle -N edit-command-line
-#bindkey -M vicmd v edit-command-line
-
-
-# Compilation flags
-# export ARCHFLAGS="-arch x86_64"
-
-# Set personal aliases, overriding those provided by oh-my-zsh libs,
-# plugins, and themes. Aliases can be placed here, though oh-my-zsh
-# users are encouraged to define aliases within the ZSH_CUSTOM folder.
-# For a full list of active aliases, run `alias`.
-#
-# Example aliases
-# alias zshconfig="mate ~/.zshrc"
-# alias ohmyzsh="mate ~/.oh-my-zsh"
-
-source ~/.aliases
-if [ -f "$HOME/.zsh_functions" ]; then
-  source ~/.zsh_functions
-fi
-
-# Source all files from local_env directory if it exists
-if [ -d "$HOME/local_env" ]; then
-  for file in "$HOME/local_env"/*; do
-    [ -f "$file" ] && source "$file"
-  done
-fi
+# все файлы из ~/local_env. (-.N): симлинки на файлы тоже, а пустой или отсутствующий каталог —
+# без ошибки nomatch, которая оборвала бы остаток .zshrc. не оборачивать в функцию: typeset
+# в подключаемых файлах стал бы локальным
+for file in "$HOME/local_env"/*(-.N); do
+  source "$file"
+done
+unset file
 
 # >>> agterm agent-status >>>
 if [ -d "$HOME/.config/agterm" ]; then
@@ -167,25 +68,38 @@ export GOPATH=$HOME/go
 export PATH=$GOPATH/bin:$PATH
 export PATH=${HOME}/.krew/bin:$PATH
 
-# pyenv: современная инициализация (явный shell + --no-rehash убирает медленный скан shims)
-if command -v pyenv >/dev/null 2>&1; then
+# pyenv: вывод init кэшируется — сам init (bash-скрипт) стоит ~100 мс на каждом старте. в имени кэша
+# версия pyenv из пути в Cellar: после brew upgrade кэш создаётся заново
+if (( $+commands[pyenv] )); then
   export PYENV_ROOT="$HOME/.pyenv"
   # $PYENV_ROOT/bin есть только при git-clone установке; при Homebrew бинарь в /opt/homebrew/bin
   [[ -d "$PYENV_ROOT/bin" ]] && export PATH="$PYENV_ROOT/bin:$PATH"
-  eval "$(pyenv init - --no-rehash zsh)"
+  _pyenv_init=${XDG_CACHE_HOME:-$HOME/.cache}/pyenv-init-${${commands[pyenv]:A}:h:h:t}.zsh
+  if [[ ! -s $_pyenv_init ]]; then
+    mkdir -p ${_pyenv_init:h}
+    pyenv init - --no-rehash zsh >| $_pyenv_init
+  fi
+  source $_pyenv_init
+  unset _pyenv_init
 fi
 
-#THIS MUST BE AT THE END OF THE FILE FOR SDKMAN TO WORK!!!
+# sdkman — после всех правок PATH, чтобы его candidates стояли впереди. плагин sdk oh-my-zsh
+# не включаем: с декабря 2026 он тоже грузит sdkman, и тот инициализировался бы дважды
 export SDKMAN_DIR="$HOME/.sdkman"
 [[ -s "$SDKMAN_DIR/bin/sdkman-init.sh" ]] && source "$SDKMAN_DIR/bin/sdkman-init.sh"
 
-# zoxide: init в самом конце конфига (требование zoxide doctor — после всех хуков chpwd/precmd)
+# fnm: node по умолчанию (fnm default) в PATH у интерактивной оболочки и её потомков — он нужен
+# и LSP-серверам из mason (#!/usr/bin/env node); --use-on-cd переключает версию по .nvmrc при cd
+if (( $+commands[fnm] )); then
+  eval "$(fnm env --use-on-cd --shell zsh)"
+fi
+
+# zoxide: после всех хуков chpwd/precmd (требование zoxide doctor); плагины ниже хуков не ставят
 if (( $+commands[zoxide] )); then
   eval "$(zoxide init zsh)"
 fi
 
-# плагины из brew (обновляются brew upgrade); syntax-highlighting — строго последним:
-# он оборачивает виджеты zle, которые уже есть на момент загрузки
+# плагины из brew (обновляются brew upgrade); syntax-highlighting — последним, как требует его документация
 for p in zsh-autosuggestions zsh-syntax-highlighting; do
   f=${HOMEBREW_PREFIX:-/opt/homebrew}/share/$p/$p.zsh
   [[ -r $f ]] && source $f
