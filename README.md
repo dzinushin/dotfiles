@@ -40,5 +40,5 @@ tap "mongodb/brew", trusted: { formulae: ["mongodb-community", "mongodb-database
 git clone git@github.com:dzinushin/dotfiles.git ~/dotfiles && ~/dotfiles/init.sh
 ```
 
-После `init.sh` — `~/dotfiles/post_init.sh`: oh-my-zsh с плагинами и sdkman с java, kotlin, gradle, maven, mcs, springboot.
+После `init.sh` — `~/dotfiles/post_init.sh`: oh-my-zsh и sdkman с java, kotlin, gradle, maven, mcs, springboot.
 Уже установленное он пропускает, так что запускать повторно можно.

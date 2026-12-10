@@ -88,8 +88,6 @@ plugins=(
   ssh
   vi-mode
   fzf
-  zsh-autosuggestions
-  zsh-syntax-highlighting
 )
 
 # отключаем авто-проверку обновлений oh-my-zsh (ускоряет старт)
@@ -186,3 +184,10 @@ if (( $+commands[zoxide] )); then
   eval "$(zoxide init zsh)"
 fi
 
+# плагины из brew (обновляются brew upgrade); syntax-highlighting — строго последним:
+# он оборачивает виджеты zle, которые уже есть на момент загрузки
+for p in zsh-autosuggestions zsh-syntax-highlighting; do
+  f=${HOMEBREW_PREFIX:-/opt/homebrew}/share/$p/$p.zsh
+  [[ -r $f ]] && source $f
+done
+unset p f

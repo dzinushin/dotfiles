@@ -29,6 +29,8 @@ brew "go"
 brew "tmux"
 brew "zellij"
 brew "murex" # оболочка с типизированными конвейерами
+brew "zsh-autosuggestions" # подключаются в конце zsh/.zshrc
+brew "zsh-syntax-highlighting"
 brew "moor"
 brew "bat"
 brew "eza"
