@@ -2,6 +2,9 @@
 
 cd "$(dirname "$0")" || exit 1
 
+# сразу после установки Homebrew его ещё нет в PATH: ~/.zprofile подключится только в новом терминале
+[ -x /opt/homebrew/bin/brew ] && eval "$(/opt/homebrew/bin/brew shellenv sh)"
+
 # пакеты brew: список в Brewfile
 brew bundle --file=Brewfile
 
