@@ -20,6 +20,17 @@ return {
     enable_git_status = true,
     enable_diagnostics = true,
     open_files_do_not_replace_types = { "terminal", "trouble", "qf" },
+    event_handlers = {
+      {
+        -- 'winpinned' (0.13): <C-w>o / :only оставляет дерево на месте. закрывают его
+        -- только команды, нацеленные на само окно: :Neotree close, :q в дереве,
+        -- close_if_last_window
+        event = "neo_tree_window_after_open",
+        handler = function(args)
+          vim.wo[args.winid].winpinned = true
+        end,
+      },
+    },
     source_selector = {
       winbar = true,
       statusline = false,
