@@ -120,6 +120,9 @@ PROMPT=$PROMPT'$(kube_ps1) '
 # fi
 export EDITOR='nvim'
 
+# brew bundle без --file берёт этот Brewfile
+export HOMEBREW_BUNDLE_FILE=~/dotfiles/Brewfile
+
 # Vi mode
 #bindkey -v # enable Vi keybindings
 #export KEYTIMEOUT=1

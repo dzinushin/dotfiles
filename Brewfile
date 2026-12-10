@@ -1,6 +1,9 @@
-# установить всё:              brew bundle --file=~/dotfiles/Brewfile
-# чего не хватает:             brew bundle check --verbose --file=~/dotfiles/Brewfile
-# что стоит сверх списка:      brew bundle cleanup --file=~/dotfiles/Brewfile  (без --force только показывает)
+# путь задан в HOMEBREW_BUNDLE_FILE (zsh/.zshrc), поэтому --file не нужен:
+#   brew bundle                               установить недостающее и обновить то, что в списке
+#   brew bundle check --verbose --no-upgrade  чего не хватает (без --no-upgrade — ещё и доступные обновления)
+#   brew bundle cleanup                       что стоит сверх списка; удаляет только с --force
+# поставил пакет руками — допиши строку в свой раздел, иначе cleanup --force его удалит.
+# trusted: true — доверие к пакету стороннего тапа (Homebrew 7 не грузит недоверенные), а не к тапу целиком
 
 tap "hotchpotch/trn"
 tap "jwt-rs/jwt-ui"
@@ -8,7 +11,7 @@ tap "jzaleski/jzaleski"
 tap "kardolus/chatgpt-cli"
 tap "lindell/multi-gitter"
 tap "mike-engel/jwt-cli"
-tap "mongodb/brew"
+tap "mongodb/brew", trusted: { formulae: ["mongodb-community", "mongodb-database-tools"] }
 tap "rs/tap"
 tap "teddychan/tap"
 tap "umputun/apps"
@@ -75,7 +78,7 @@ brew "somo"
 brew "whosthere"
 brew "httpie"
 brew "xh"
-brew "rs/tap/curlie"
+brew "rs/tap/curlie", trusted: true
 brew "hurl"
 brew "caddy"
 brew "cadaver" # клиент WebDAV
@@ -96,11 +99,11 @@ brew "ktlint"
 brew "gradle-completion"
 
 # ИИ
-brew "kardolus/chatgpt-cli/chatgpt-cli"
+brew "kardolus/chatgpt-cli/chatgpt-cli", trusted: true
 brew "aichat"
 brew "opencode"
 brew "herdr"
-brew "umputun/apps/revdiff"
+brew "umputun/apps/revdiff", trusted: true
 cask "claude"
 cask "claude-code@latest"
 cask "codex"
@@ -109,7 +112,7 @@ cask "copilot-cli"
 
 # перевод в терминале
 brew "translate-shell"
-brew "hotchpotch/trn/trn"
+brew "hotchpotch/trn/trn", trusted: true
 
 # облака и контейнеры
 cask "yandex-cloud-cli"
@@ -144,13 +147,13 @@ brew "kcat"
 brew "kafkactl"
 
 # git и секреты
-cask "lindell/multi-gitter/multi-gitter"
+cask "lindell/multi-gitter/multi-gitter", trusted: true
 brew "gitleaks"
-brew "jzaleski/jzaleski/apg" # генератор паролей
+brew "jzaleski/jzaleski/apg", trusted: true # генератор паролей
 
 # jwt
-brew "mike-engel/jwt-cli/jwt-cli"
-brew "jwt-rs/jwt-ui/jwt-ui"
+brew "mike-engel/jwt-cli/jwt-cli", trusted: true
+brew "jwt-rs/jwt-ui/jwt-ui", trusted: true
 
 # медиа, документы, прочее
 brew "ffmpeg"
@@ -163,7 +166,7 @@ cask "transmission"
 
 # терминалы и редакторы
 cask "ghostty"
-cask "umputun/apps/agterm"
+cask "umputun/apps/agterm", trusted: true
 cask "kitty"
 cask "zed"
 cask "jetbrains-toolbox"
@@ -188,7 +191,7 @@ cask "holst"
 
 # система и утилиты
 cask "lulu" # бесплатный файрвол
-cask "teddychan/tap/ice-2"
+cask "teddychan/tap/ice-2", trusted: true
 cask "raycast"
 cask "keepassxc"
 cask "localsend"
