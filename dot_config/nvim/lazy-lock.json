@@ -1,5 +1,5 @@
 {
-  "intellij-lsp.nvim": { "branch": "main", "commit": "4e0ec7eda088dbf3e183107867d78cb4a4e31d1b" },
+  "intellij-lsp.nvim": { "branch": "main", "commit": "f34b65151cdf9136bdc3835dd75e8b9c6351f82f" },
   "lazy.nvim": { "branch": "main", "commit": "306a05526ada86a7b30af95c5cc81ffba93fef97" },
   "lazydev.nvim": { "branch": "main", "commit": "ff2cbcba459b637ec3fd165a2be59b7bbaeedf0d" },
   "lualine.nvim": { "branch": "master", "commit": "221ce6b2d999187044529f49da6554a92f740a96" },

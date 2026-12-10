@@ -21,6 +21,16 @@ vim.o.autoindent = true
 vim.o.cursorline = true -- highlight current line
 vim.o.showmode = false -- don't show the mode, since it's already in the status line
 
+-- ui2 (0.13, экспериментальный): сообщения во всплывающем окне, без «Press ENTER».
+-- строки команд нет (cmdheight=0): набираемая команда появляется поверх окон,
+-- длинный вывод сворачивается с [+x], целиком — g< или :messages.
+-- запись макроса («recording @q») и набираемые команды (2d, "a, zq) из-за этого
+-- показывает lualine: набор уходит в элемент %S строки состояния
+require("vim._core.ui2").enable({ msg = { targets = "msg" } })
+vim.o.cmdheight = 0
+vim.o.showcmdloc = "statusline"
+vim.opt.messagesopt:append({ "timeout:4000" })
+
 -- колонка знаков всегда на месте: иначе значки mini.diff и диагностики
 -- то появляются, то исчезают, и текст дёргается по горизонтали
 vim.o.signcolumn = "yes"
@@ -54,8 +64,8 @@ vim.o.foldlevel = 99
 vim.o.foldlevelstart = 99
 -- пустой foldtext (0.10+) оставляет подсветку свёрнутой строки вместо серой заглушки
 vim.o.foldtext = ""
--- единственное место, где нужен vim.opt: у него есть :append() для списочных опций.
--- через vim.o пришлось бы переписывать всю строку fillchars целиком
+-- vim.opt — только для дописывания в списочные опции (здесь и в messagesopt выше):
+-- у него есть :append(), а через vim.o пришлось бы переписывать всю строку целиком
 vim.opt.fillchars:append({ fold = " ", foldopen = "⌄", foldclose = "›", foldsep = " " })
 
 

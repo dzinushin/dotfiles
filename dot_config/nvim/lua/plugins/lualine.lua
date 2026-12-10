@@ -1,6 +1,18 @@
 return {
   "nvim-lualine/lualine.nvim",
   dependencies = { "nvim-tree/nvim-web-devicons" },
+  init = function()
+    -- без этого «recording @q» появляется только по таймеру lualine (раз в секунду).
+    -- в RecordingLeave reg_recording() ещё возвращает регистр — обновляем на следующем тике
+    vim.api.nvim_create_autocmd({ "RecordingEnter", "RecordingLeave" }, {
+      group = vim.api.nvim_create_augroup("LualineRecording", {}),
+      callback = function()
+        vim.schedule(function()
+          require("lualine").refresh()
+        end)
+      end,
+    })
+  end,
   opts = {
     -- один статусбар на всё окно: в сплитах он дублировался, а neo-tree
     -- получал третий поверх собственного winbar с Files/Buffers/Git.
@@ -30,6 +42,13 @@ return {
       -- encoding и fileformat убраны: всегда utf-8 и unix.
       -- счётчик апдейтов оживляет молчаливый checker из config/lazy.lua
       lualine_x = {
+        -- при cmdheight=0 (ui2, config/options.lua) «recording @q» больше негде увидеть
+        function()
+          local reg = vim.fn.reg_recording()
+          return reg ~= "" and ("recording @" .. reg) or ""
+        end,
+        -- набираемая команда (showcmdloc = "statusline" в config/options.lua)
+        "%S",
         { require("lazy.status").updates, cond = require("lazy.status").has_updates },
         function() return vim.ui.progress_status() end,
         function() return vim.bo.busy > 0 and "◐" or "" end,
