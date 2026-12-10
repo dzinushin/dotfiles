@@ -1,11 +1,11 @@
 #!/opt/homebrew/bin/bash
 #
 # тесты ppg: fzf и клиент БД подменяются стабами, проверяется итоговая строка подключения и пароль.
-# запуск: bindir/tests/ppg_test.sh
+# запуск: tests/ppg_test.sh
 
 set -uo pipefail
 
-PPG="$(cd "$(dirname "$0")/../bin" && pwd)/ppg"
+PPG="$(cd "$(dirname "$0")/../bindir/bin" && pwd)/ppg"
 failures=0
 
 setup() {

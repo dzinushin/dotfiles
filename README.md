@@ -42,3 +42,14 @@ git clone git@github.com:dzinushin/dotfiles.git ~/dotfiles && ~/dotfiles/init.sh
 
 После `init.sh` — `~/dotfiles/post_init.sh`: oh-my-zsh и sdkman с java, kotlin, gradle, maven, mcs, springboot.
 Уже установленное он пропускает, так что запускать повторно можно.
+
+## stow
+
+`init.sh` раскладывает ссылками пакеты `git`, `zsh`, `bindir`, `vim` в `$HOME`, `zed` в `~/.config/zed`
+и каталог `dot_config` в `~/.config` (цель и исключения — в `dot_config/.stowrc`). Корневой `.stowrc`
+не даёт разложить `.claude` и `.DS_Store`. Снять пакет: `stow -D <пакет> -t $HOME`, `dot_config` —
+`cd dot_config && stow -D .`.
+
+## Тесты
+
+`tests/ppg_test.sh` — тесты `bindir/bin/ppg`. Лежат вне пакетов stow, чтобы не попасть в `$HOME`.

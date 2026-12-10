@@ -1,3 +1,0 @@
-#!/bin/bash
-
-credhub get --name /cf/cf/uaa_admin_client_secret --output-json | jq -r ".value"
