@@ -2,6 +2,8 @@ vim.g.mapleader = " "
 vim.g.maplocalleader = " "
 
 vim.o.scrolloff = 10 -- minimal number of screen lines to keep above and below the cursor.
+-- запас scrolloff и в конце файла: окно прокручивается за последнюю строку (0.13)
+vim.o.scrolloffpad = 1
 
 -- indentation options
 vim.o.expandtab   = true -- use spaces instead of tabs
