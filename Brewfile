@@ -134,6 +134,7 @@ brew "helm"
 # базы данных
 brew "postgresql@14"
 brew "pgcli"
+brew "pspg" # пейджер для таблиц psql, включается в postgresql/.psqlrc
 cask "pgadmin4"
 cask "pgen"
 brew "sleek" # форматирование SQL

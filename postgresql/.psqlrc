@@ -3,6 +3,9 @@
 
 \pset linestyle unicode
 \pset border 2
+
+-- пейджер для длинного вывода: :x — less, :xx — pspg (заголовки и первая колонка закреплены);
+-- по умолчанию pspg
 \set x '\\setenv PAGER less'
 \set xx '\\setenv PAGER \'pspg -bX --no-mouse\''
 :xx

@@ -21,6 +21,7 @@ stow git -t $HOME
 stow zsh -t $HOME
 stow bindir -t $HOME
 stow vim -t $HOME
+stow postgresql -t $HOME
 stow zed -t $HOME/.config/zed
 # каталоги в ~/.config (nvim, ghostty, tmux, yazi, git/ignore); цель и исключения — в dot_config/.stowrc
 (cd dot_config && stow .)
