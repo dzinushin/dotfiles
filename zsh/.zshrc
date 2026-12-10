@@ -8,28 +8,27 @@ typeset -U path fpath
 fpath=(${fpath:#$ZSH/*})
 
 plugins=(
-  aliases
-  catimg
   direnv
-  docker
-  gh
-  git
-  gitignore
-  golang
-  gradle
-  helm
-  httpie
-  kube-ps1
-  kubectl
-  redis-cli
-  sublime
-  ssh
-  vi-mode
   fzf
+  git
+  gradle
+  kube-ps1
+  redis-cli
 )
 
 # отключаем авто-проверку обновлений oh-my-zsh (ускоряет старт)
 zstyle ':omz:update' mode disabled
+
+# автодополнение yc: Yandex Cloud CLI кладёт его к себе в Caskroom как completion.zsh.inc (#compdef yc),
+# путь меняется с версией — ссылка _yc в своём каталоге fpath, до compinit в oh-my-zsh.sh
+if (( $+commands[yc] )); then
+  _yc_comp=${commands[yc]:A:h:h}/completion.zsh.inc
+  if [[ -r $_yc_comp ]]; then
+    [[ ~/.cache/zsh-completions/_yc -ef $_yc_comp ]] || { mkdir -p ~/.cache/zsh-completions && ln -sf $_yc_comp ~/.cache/zsh-completions/_yc }
+    fpath=(~/.cache/zsh-completions $fpath)
+  fi
+  unset _yc_comp
+fi
 
 # Не показывать Kubernetes в промпте, пока текущий контекст не выбран.
 KUBE_PS1_HIDE_IF_NOCONTEXT=true
@@ -37,6 +36,9 @@ KUBE_PS1_HIDE_IF_NOCONTEXT=true
 KUBE_PS1_SUFFIX=') '
 
 source $ZSH/oh-my-zsh.sh
+
+# emacs-клавиши в командной строке: без этого zsh включает vi-режим сам, раз в $EDITOR есть «vi» (nvim)
+bindkey -e
 
 PROMPT=$PROMPT'$(kube_ps1)'
 

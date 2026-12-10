@@ -42,6 +42,7 @@ alias blv='brew ls --versions'
 alias blvg='brew ls --versions | grep '
 ###########################################################
 # docker
+alias dps='docker ps'
 alias dvls='docker volume ls'
 alias dcu='docker compose up'
 alias dcud='docker compose up -d'

@@ -78,7 +78,6 @@ brew "nmap"
 brew "gping"
 brew "somo"
 brew "whosthere"
-brew "httpie"
 brew "xh"
 brew "rs/tap/curlie", trusted: true
 brew "hurl"
