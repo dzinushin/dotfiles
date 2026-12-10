@@ -21,7 +21,7 @@
 
 ## Мультикурсоры
 
-Подробно — в [editing.md](editing.md#мультикурсоры) и `:h multicursor`.
+Подробно, с рецептами — в [multicursor.md](multicursor.md) и `:h multicursor`.
 
 | Клавиши | Что делает |
 |---|---|
