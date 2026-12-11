@@ -9,7 +9,6 @@ tap "hotchpotch/trn"
 tap "jwt-rs/jwt-ui"
 tap "jzaleski/jzaleski"
 tap "kardolus/chatgpt-cli"
-tap "lindell/multi-gitter"
 tap "mike-engel/jwt-cli"
 tap "mongodb/brew", trusted: { formulae: ["mongodb-community", "mongodb-database-tools"] }
 tap "rs/tap"
@@ -147,7 +146,6 @@ brew "kcat"
 brew "kafkactl"
 
 # git и секреты
-cask "lindell/multi-gitter/multi-gitter", trusted: true
 brew "gitleaks"
 brew "jzaleski/jzaleski/apg", trusted: true # генератор паролей
 
