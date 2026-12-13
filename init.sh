@@ -1,4 +1,5 @@
 #!/bin/sh
+set -e
 
 cd "$(dirname "$0")" || exit 1
 
@@ -21,10 +22,10 @@ fnm install $NODEVER && fnm default $NODEVER
 #   stow -D <pkg-name> -t $HOME
 # for example:
 #   stow -D vim -t $HOME
-stow git -t $HOME
-stow zsh -t $HOME
-stow vim -t $HOME
-stow postgresql -t $HOME
-stow zed -t $HOME/.config/zed
+stow git -t "$HOME"
+stow zsh -t "$HOME"
+stow vim -t "$HOME"
+stow postgresql -t "$HOME"
+stow zed -t "$HOME/.config/zed"
 # каталоги в ~/.config (nvim, ghostty, tmux, yazi, git/ignore); цель и исключения — в dot_config/.stowrc
 (cd dot_config && stow .)

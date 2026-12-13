@@ -5,7 +5,7 @@
 # поставил пакет руками — допиши строку в свой раздел, иначе cleanup --force его удалит.
 # trusted: true — доверие к пакету стороннего тапа (Homebrew 7 не грузит недоверенные), а не к тапу целиком
 
-tap "hotchpotch/trn"
+tap "hotchpotch/trn", "https://github.com/hotchpotch/trn"
 tap "jwt-rs/jwt-ui"
 tap "jzaleski/jzaleski"
 tap "kardolus/chatgpt-cli"
@@ -178,7 +178,7 @@ cask "firefox"
 cask "brave-browser"
 cask "zen"
 cask "yandex"
-cask "chromium-gost"
+# chromium-gost отключён в Homebrew: не проходит проверку macOS Gatekeeper.
 
 # связь
 cask "slack"
