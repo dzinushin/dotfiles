@@ -37,6 +37,10 @@ KUBE_PS1_SUFFIX=') '
 
 source $ZSH/oh-my-zsh.sh
 
+# заголовок окна — только имя каталога: agterm берёт из него имя сессии в сайдбаре, и с «user@host:путь»
+# проекта не видно. после oh-my-zsh.sh, иначе он перезапишет значение
+ZSH_THEME_TERM_TITLE_IDLE="%1~"
+
 # emacs-клавиши в командной строке: без этого zsh включает vi-режим сам, раз в $EDITOR есть «vi» (nvim)
 bindkey -e
 
