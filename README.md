@@ -55,6 +55,10 @@ git clone git@github.com:dzinushin/dotfiles.git ~/dotfiles && ~/dotfiles/init.sh
 Свои скрипты лежат в `bin/` и попадают в `PATH` прямо оттуда (`zsh/.zshrc`), без stow:
 новый скрипт доступен сразу, достаточно бита исполнения.
 
+## Raycast
+
+Сочетания управления окнами и как перенести их на новую машину — `docs/raycast.md`.
+
 ## Тесты
 
 `tests/ppg_test.sh` — тесты `bin/ppg`.
