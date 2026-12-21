@@ -1,8 +1,12 @@
 # My custom aliases
 
 #alias mcl=~/opt/bin/mc
-alias cd=z
-alias ls=eza
+# подмены стандартных команд — только для человека: в шеллах Claude Code (CLAUDECODE=1) eza зависал
+# в фоновых командах, а z уводил cd по частоте посещений вместо точного пути
+if [[ -z $CLAUDECODE ]]; then
+  alias cd=z
+  alias ls=eza
+fi
 alias la='ls -la'
 #alias cat='bat'
 alias kx=kubectx
