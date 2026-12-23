@@ -2,6 +2,8 @@
 	path = .gitconfig-personal
 [includeIf "gitdir:~/dev/work/"]
 	path = .gitconfig-work
+[includeIf "gitdir:~/dotfiles-work/"]
+	path = .gitconfig-work
 
 [alias]
 	co = checkout
