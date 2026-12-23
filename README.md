@@ -91,4 +91,4 @@ pyenv uninstall <старая>
 
 ## Тесты
 
-`tests/ppg_test.sh` — тесты `bin/ppg` (справка: `ppg --help`).
+`tests/ppg_test.sh` — тесты `bin/ppg` (справка: `ppg --help`), `tests/gitea-clone-org_test.sh` — тесты `bin/gitea-clone-org`.

@@ -19,7 +19,7 @@ tap "umputun/apps"
 brew "git"
 brew "tig"
 brew "gh"
-brew "tea" # CLI для Gitea
+brew "gitea-cli" # gt — CLI для Gitea
 brew "stow"
 brew "direnv"
 brew "macvim"
