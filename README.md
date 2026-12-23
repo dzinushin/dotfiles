@@ -43,6 +43,32 @@ git clone git@github.com:dzinushin/dotfiles.git ~/dotfiles && ~/dotfiles/init.sh
 После `init.sh` — `~/dotfiles/post_init.sh`: oh-my-zsh и sdkman с java, kotlin, gradle, maven, mcs, springboot.
 Уже установленное он пропускает, так что запускать повторно можно.
 
+## Python
+
+Версии ставит pyenv, основная записана в `init.sh` (`PYVER`). Правило: **после каждого обновления Python проверить,
+кто держится на старых версиях, перевести их на новую и только потом старые удалить.** Иначе venv ломаются молча,
+а старые версии копятся.
+
+```sh
+# 1. новая версия: поменять PYVER в init.sh, затем
+pyenv install 3.13.18 && pyenv global 3.13.18
+
+# 2. кто на чём держится: venv и .python-version проектов, утилиты pipx, пакеты самой старой версии
+fd -HI -t f '^(pyvenv\.cfg|\.python-version)$' ~ -E Library -E .Trash -E .pyenv -X grep -HE '^home = |^[0-9]'
+pipx list
+~/.pyenv/versions/<старая>/bin/python -m pip list --not-required
+
+# 3. когда на старую ничего не ссылается
+pyenv uninstall <старая>
+```
+
+- **venv** не обновляется, а пересоздаётся: сохранить `pip freeze`, отложить старый `.venv`, создать новый, поставить
+  те же версии, прогнать тесты и только потом удалить старый.
+- **`.python-version` в git** — общий файл проекта: ради своей машины его не менять, версию оставить.
+- **Python из Homebrew** для venv и pipx лучше не брать: обновления внутри 3.14 они переживают, но ломаются, когда
+  из Homebrew уходит вся ветка (так было с `python@3.13`). Для pipx это видно в `pipx list` — `invalid interpreter`,
+  чинит `pipx reinstall <пакет> --python ~/.pyenv/versions/<новая>/bin/python`.
+
 ## stow
 
 `init.sh` раскладывает ссылками пакеты `git`, `zsh`, `vim`, `postgresql` в `$HOME`, `zed` в `~/.config/zed`
@@ -58,6 +84,10 @@ git clone git@github.com:dzinushin/dotfiles.git ~/dotfiles && ~/dotfiles/init.sh
 ## Raycast
 
 Сочетания управления окнами и как перенести их на новую машину — `docs/raycast.md`.
+
+## kitty
+
+Сочетания под конфиг и best practices — `docs/kitty.md`.
 
 ## Тесты
 
