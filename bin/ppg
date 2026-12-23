@@ -4,6 +4,16 @@
 #
 # двухуровневый выбор: сначала окружение (prod / dev1..devN / stage / trial), потом БД.
 #
+# запуск:
+#   ppg                                       клиент из defaults (pgcli)
+#   ppg --psql                                интерактивный psql
+#   ppg --psql -f fix.sql                     скрипт, до первой ошибки (-1 — одной транзакцией)
+#   ppg --psql --csv -c 'select …' > out.csv  выгрузка
+#   ppg --psql < fix.sql                      то же, что -f
+#   ppg --help                                эта справка
+# всё после --psql передаётся psql; с аргументами или stdin из файла добавляются -X (без .psqlrc)
+# и ON_ERROR_STOP=1. таймаут подключения — 5 с, другой задаёт PGCONNECT_TIMEOUT.
+#
 # конфиг:
 #   ~/.config/ppg/defaults        глобальные дефолты: login, password, url, port, client
 #   ~/.config/ppg/env.d/<name>    окружение: @-директивы + список БД
@@ -23,7 +33,9 @@
 #     @login <val>     дефолтный логин окружения (плейсхолдеры {n}, {db})
 #     @password <val>  дефолтный пароль окружения
 #     @svc <db> <login> <password>   МКС-учётка БД (плейсхолдеры {n}, {db} в login/password)
+#     @confirm         перед скриптом, -c или stdin через --psql просить ввести имя БД
 #   строки БД: <db> [login] [password] [url]   ('-' в колонке = наследовать дефолт)
+#     в конце строки БД можно писать комментарий: « # текст»
 #
 # выбор БД в fzf: Enter — личная учётка, Ctrl-S — МКС-учётка из @svc (БД с ней помечены «svc»).
 #
@@ -59,6 +71,18 @@ resolve() {
   printf ''
 }
 
+# справка — шапка этого файла
+usage() { sed -n '1d; /^set -euo/q; s/^# \{0,1\}//p' "$0"; }
+
+case "${1:-}" in -h|--help) usage; exit 0 ;; esac
+
+use_psql=0
+if [[ $# -gt 0 ]]; then
+  [[ "$1" == "--psql" ]] || die "неизвестный аргумент: $1 (запуск: ppg [--psql [аргументы psql]])"
+  use_psql=1
+  shift
+fi
+
 [[ -d "$ENV_DIR" ]] || die "нет каталога окружений: $ENV_DIR"
 
 # --- глобальные дефолты ---
@@ -82,6 +106,10 @@ fi
 # --- список окружений: каждому выбору сопоставляем файл и (опц.) endpoint ---
 declare -a env_choices=()
 declare -A choice_file=() choice_endpoint=()
+add_choice() { # <имя> <файл> <endpoint>
+  [[ -z "${choice_file[$1]+x}" ]] || die "окружение $1 указано дважды (файлы ${choice_file[$1]}, $2)"
+  env_choices+=("$1"); choice_file["$1"]="$2"; choice_endpoint["$1"]="$3"
+}
 for f in "$ENV_DIR"/*; do
   [[ -f "$f" ]] || continue
   name="$(basename "$f")"
@@ -92,9 +120,7 @@ for f in "$ENV_DIR"/*; do
     il="$(trim "$il")"; il="$(trim "${il#@instance}")"
     iname="${il%%[[:space:]]*}"
     [[ -n "$iname" ]] || continue
-    env_choices+=("$iname")
-    choice_file["$iname"]="$f"
-    choice_endpoint["$iname"]="$(trim "${il#"$iname"}")"
+    add_choice "$iname" "$f" "$(trim "${il#"$iname"}")"
     has_instance=1
   done < <(grep -E '^[[:space:]]*@instance[[:space:]]' "$f" || true)
   [[ "$has_instance" == 1 ]] && continue
@@ -106,14 +132,14 @@ for f in "$ENV_DIR"/*; do
     lo="${range%%-*}"; hi="${range##*-}"
     if [[ "$lo" =~ ^[0-9]+$ && "$hi" =~ ^[0-9]+$ ]]; then
       for ((i = lo; i <= hi; i++)); do
-        env_choices+=("$name$i"); choice_file["$name$i"]="$f"; choice_endpoint["$name$i"]=""
+        add_choice "$name$i" "$f" ""
       done
       continue
     fi
   fi
 
   # одиночное окружение
-  env_choices+=("$name"); choice_file["$name"]="$f"; choice_endpoint["$name"]=""
+  add_choice "$name" "$f" ""
 done
 [[ ${#env_choices[@]} -gt 0 ]] || die "нет окружений в $ENV_DIR"
 
@@ -127,7 +153,7 @@ inst_endpoint="${choice_endpoint[$sel_env]}"
 num=""; [[ "$sel_env" =~ ([0-9]+)$ ]] && num="${BASH_REMATCH[1]}"
 
 # --- разобрать файл окружения: @-директивы + список БД ---
-e_login=""; e_password=""; e_url=""
+e_login=""; e_password=""; e_url=""; e_confirm=0
 declare -a db_names=()
 declare -A db_login=() db_password=() db_url=() svc_login=() svc_password=()
 while IFS= read -r line || [[ -n "$line" ]]; do
@@ -143,17 +169,22 @@ while IFS= read -r line || [[ -n "$line" ]]; do
       login)     e_login="$dval" ;;
       password)  e_password="$dval" ;;
       url)       e_url="$dval" ;;
+      confirm)   e_confirm=1 ;;
       svc)
         read -r s_db s_login s_password <<< "$dval"
-        [[ -n "${s_password:-}" ]] || die "в $env_file: @svc требует <db> <login> <password>: '$line'"
+        [[ -n "${s_password:-}" ]] || die "в $env_file: @svc требует <db> <login> <password> (БД ${s_db:-не указана})"
         svc_login["$s_db"]="$s_login"
         svc_password["$s_db"]="$s_password"
         ;;
+      *) die "в $env_file: неизвестная директива @$dkey" ;;
     esac
     continue
   fi
+  # комментарий — только « # текст»: пароль может начинаться с #
+  [[ "$line" =~ ^(.*[^[:space:]])[[:space:]]+#([[:space:]].*)?$ ]] && line="${BASH_REMATCH[1]}"
   read -r c_db c_login c_password c_url <<< "$line"
   [[ -n "$c_db" ]] || continue
+  [[ -z "${db_login[$c_db]+x}" ]] || die "в $env_file: БД $c_db указана дважды"
   db_names+=("$c_db")
   db_login["$c_db"]="${c_login:-}"
   db_password["$c_db"]="${c_password:-}"
@@ -192,13 +223,34 @@ fi
 
 # логин по умолчанию — имя БД
 [[ -n "$login" ]] || login="$sel_db"
+[[ -n "$host" ]] || die "не задан хост для $sel_db в $sel_env (файл $env_file)"
 # дописать порт, если хост задан без ":"
-[[ -n "$host" && "$host" != *:* ]] && host="$host:$g_port"
+[[ "$host" == *:* ]] || host="$host:$g_port"
 
 conn_str="postgresql://$login@$host/$sel_db"
 
-echo ">>>>>>> env=$sel_env  db=$sel_db  as=$as"
-echo ">>>>>>> conn_str=\"$conn_str\""
+client=("$g_client")
+need_confirm=0
+if [[ "$use_psql" == 1 ]]; then
+  client=(psql)
+  if [[ $# -gt 0 || ! -t 0 ]]; then
+    need_confirm="$e_confirm"
+    # .psqlrc печатает в stdout и портит выгрузку; без ON_ERROR_STOP скрипт идёт дальше после ошибки
+    client+=(-X -v ON_ERROR_STOP=1 "$@")
+  fi
+fi
 
+echo ">>>>>>> env=$sel_env  db=$sel_db  as=$as  client=${client[0]}" >&2
+echo ">>>>>>> conn_str=\"$conn_str\"" >&2
+
+if [[ "$need_confirm" == 1 ]]; then
+  printf 'ppg: %s: введите имя БД (%s), чтобы выполнить: ' "$sel_env" "$sel_db" >&2
+  answer=""
+  # stdin может быть занят скриптом, поэтому ответ читаем с терминала (PPG_TTY — для тестов)
+  { read -r answer < "${PPG_TTY:-/dev/tty}"; } 2>/dev/null || true
+  [[ "$answer" == "$sel_db" ]] || die "не подтверждено, ничего не выполнено"
+fi
+
+export PGCONNECT_TIMEOUT="${PGCONNECT_TIMEOUT:-5}"
 export PGPASSWORD="$password"
-exec "$g_client" "$conn_str"
+exec "${client[@]}" "$conn_str"
