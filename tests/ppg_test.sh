@@ -326,6 +326,31 @@ test_confirm_applies_to_args() {
   check_refused "@confirm при выборе аргументами" 'не подтверждено' "$rc" "$out"
 }
 
+test_uri_prints_credentials() {
+  # given
+  setup
+  printf '@url h\n@confirm\nmydb us@er p@s:s/%%#я\nnopass boss\n' > "$WORK/cfg/env.d/dev"
+
+  # when / then: спецсимволы экранированы, в stdout только строка подключения, клиент не запущен
+  run_ppg '' '' '' dev mydb --uri > /dev/null
+  check "--uri: логин и пароль" '=postgresql://us%40er:p%40s%3As%2F%25%23%D1%8F@h:5432/mydb=' "=$(cat "$WORK/stdout")="
+  check "--uri: пароль не задан" '=postgresql://boss@h:5432/nopass=' "=$(run_ppg '' '' '' dev nopass --uri)="
+  check "--uri --svc" '=postgresql://camunda_mks:secret1@db-prod:5432/prod_camunda=' \
+    "=$(run_ppg '' '' '' prod prod_camunda --svc --uri)="
+
+  # when / then: вместе с --psql смысла нет
+  out="$(run_ppg '' '' '' dev mydb --uri --psql)"; rc=$?
+  check_refused "--uri с --psql" '--uri и --psql вместе не используются' "$rc" "$out"
+}
+
+test_login_is_escaped_for_client() {
+  # given
+  setup
+  printf '@url h\nmydb us@er\n' > "$WORK/cfg/env.d/dev"
+  # when / then
+  check "спецсимволы в логине" 'CONN=postgresql://us%40er@h:5432/mydb' "$(run_ppg dev mydb)"
+}
+
 for t in $(declare -F | awk '{print $3}' | grep '^test_'); do
   "$t"
   rm -rf "$WORK"

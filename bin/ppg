@@ -4,10 +4,11 @@
 #
 # двухуровневый выбор: сначала окружение (prod / dev1..devN / stage / trial), потом БД.
 #
-# запуск: ppg [окружение [БД]] [--svc] [--psql [аргументы psql]]
+# запуск: ppg [окружение [БД]] [--svc] [--uri | --psql [аргументы psql]]
 #   ppg                                       клиент из defaults (pgcli)
 #   ppg prod prod_report                      без fzf; только окружение — fzf спросит БД
 #   ppg prod prod_camunda --svc               МКС-учётка, как Ctrl-S в fzf
+#   ppg prod prod_report --uri | pbcopy       строка подключения с логином и паролем, без запуска клиента
 #   ppg --psql                                интерактивный psql
 #   ppg --psql -f fix.sql                     скрипт, до первой ошибки (-1 — одной транзакцией)
 #   ppg --psql --csv -c 'select …' > out.csv  выгрузка
@@ -73,16 +74,31 @@ resolve() {
   printf ''
 }
 
+# процентное кодирование для URI, побайтно
+urlencode() {
+  local LC_ALL=C s="$1" c n i out=""
+  for ((i = 0; i < ${#s}; i++)); do
+    c="${s:i:1}"
+    if [[ "$c" != [a-zA-Z0-9._~-] ]]; then
+      printf -v n '%d' "'$c"
+      printf -v c '%%%02X' "$((n & 255))"   # байты старше 127 приходят отрицательными
+    fi
+    out+="$c"
+  done
+  printf '%s' "$out"
+}
+
 # справка — шапка этого файла
 usage() { sed -n '1d; /^set -euo/q; s/^# \{0,1\}//p' "$0"; }
 
 case "${1:-}" in -h|--help) usage; exit 0 ;; esac
 
-arg_env=""; arg_db=""; as="personal"; use_psql=0
+arg_env=""; arg_db=""; as="personal"; use_psql=0; print_uri=0
 while [[ $# -gt 0 && "$use_psql" == 0 ]]; do
   case "$1" in
     --psql) use_psql=1 ;;   # остаток аргументов — для psql
     --svc)  as="svc" ;;
+    --uri)  print_uri=1 ;;
     *)
       if [[ -z "$1" || "$1" == -* || -n "$arg_db" ]]; then
         die "неизвестный аргумент: $1 (справка: ppg --help)"
@@ -92,6 +108,7 @@ while [[ $# -gt 0 && "$use_psql" == 0 ]]; do
   esac
   shift
 done
+[[ "$print_uri" == 1 && "$use_psql" == 1 ]] && die "--uri и --psql вместе не используются"
 
 [[ -d "$ENV_DIR" ]] || die "нет каталога окружений: $ENV_DIR"
 
@@ -246,7 +263,13 @@ fi
 # дописать порт, если хост задан без ":"
 [[ "$host" == *:* ]] || host="$host:$g_port"
 
-conn_str="postgresql://$login@$host/$sel_db"
+uri_login="$(urlencode "$login")"
+uri_db="$(urlencode "$sel_db")"
+if [[ "$print_uri" == 1 ]]; then
+  printf 'postgresql://%s@%s/%s\n' "$uri_login${password:+:$(urlencode "$password")}" "$host" "$uri_db"
+  exit 0
+fi
+conn_str="postgresql://$uri_login@$host/$uri_db"
 
 client=("$g_client")
 need_confirm=0
