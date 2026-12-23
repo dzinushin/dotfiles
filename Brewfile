@@ -28,6 +28,7 @@ brew "go"
 brew "tmux"
 brew "zellij"
 brew "murex" # оболочка с типизированными конвейерами
+brew "bash" # 5.x для bin/ppg и bin/sdk-prune: в macOS bash 3.2
 brew "zsh-autosuggestions" # подключаются в конце zsh/.zshrc
 brew "zsh-syntax-highlighting"
 brew "moor"
