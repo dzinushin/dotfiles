@@ -130,7 +130,7 @@ brew "minikube"
 brew "helm"
 
 # базы данных
-brew "postgresql@14"
+brew "libpq", link: true # psql, pg_dump без сервера; keg-only, поэтому link
 brew "pgcli"
 brew "pspg" # пейджер для таблиц psql, включается в postgresql/.psqlrc
 cask "pgadmin4"
