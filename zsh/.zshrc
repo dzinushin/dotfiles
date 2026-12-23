@@ -52,7 +52,6 @@ export EDITOR='nvim'
 export HOMEBREW_BUNDLE_FILE=~/dotfiles/Brewfile
 
 [[ -f ~/.aliases ]] && source ~/.aliases
-[[ -f ~/.zsh_functions ]] && source ~/.zsh_functions
 
 # все файлы из ~/local_env. (-.N): симлинки на файлы тоже, а пустой или отсутствующий каталог —
 # без ошибки nomatch, которая оборвала бы остаток .zshrc. не оборачивать в функцию: typeset
