@@ -156,6 +156,7 @@ brew "jwt-rs/jwt-ui/jwt-ui", trusted: true
 
 # медиа, документы, прочее
 brew "ffmpeg"
+brew "imagemagick" # magick: картинки не в PNG в nvim (snacks.image)
 cask "vlc"
 brew "qrtool"
 brew "poppler"
