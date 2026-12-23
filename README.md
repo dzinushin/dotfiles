@@ -61,4 +61,4 @@ git clone git@github.com:dzinushin/dotfiles.git ~/dotfiles && ~/dotfiles/init.sh
 
 ## Тесты
 
-`tests/ppg_test.sh` — тесты `bin/ppg`.
+`tests/ppg_test.sh` — тесты `bin/ppg` (справка: `ppg --help`).

@@ -4,8 +4,10 @@
 #
 # двухуровневый выбор: сначала окружение (prod / dev1..devN / stage / trial), потом БД.
 #
-# запуск:
+# запуск: ppg [окружение [БД]] [--svc] [--psql [аргументы psql]]
 #   ppg                                       клиент из defaults (pgcli)
+#   ppg prod prod_report                      без fzf; только окружение — fzf спросит БД
+#   ppg prod prod_camunda --svc               МКС-учётка, как Ctrl-S в fzf
 #   ppg --psql                                интерактивный psql
 #   ppg --psql -f fix.sql                     скрипт, до первой ошибки (-1 — одной транзакцией)
 #   ppg --psql --csv -c 'select …' > out.csv  выгрузка
@@ -76,12 +78,20 @@ usage() { sed -n '1d; /^set -euo/q; s/^# \{0,1\}//p' "$0"; }
 
 case "${1:-}" in -h|--help) usage; exit 0 ;; esac
 
-use_psql=0
-if [[ $# -gt 0 ]]; then
-  [[ "$1" == "--psql" ]] || die "неизвестный аргумент: $1 (запуск: ppg [--psql [аргументы psql]])"
-  use_psql=1
+arg_env=""; arg_db=""; as="personal"; use_psql=0
+while [[ $# -gt 0 && "$use_psql" == 0 ]]; do
+  case "$1" in
+    --psql) use_psql=1 ;;   # остаток аргументов — для psql
+    --svc)  as="svc" ;;
+    *)
+      if [[ -z "$1" || "$1" == -* || -n "$arg_db" ]]; then
+        die "неизвестный аргумент: $1 (справка: ppg --help)"
+      elif [[ -z "$arg_env" ]]; then arg_env="$1"
+      else arg_db="$1"
+      fi ;;
+  esac
   shift
-fi
+done
 
 [[ -d "$ENV_DIR" ]] || die "нет каталога окружений: $ENV_DIR"
 
@@ -143,8 +153,13 @@ for f in "$ENV_DIR"/*; do
 done
 [[ ${#env_choices[@]} -gt 0 ]] || die "нет окружений в $ENV_DIR"
 
-sel_env="$(printf '%s\n' "${env_choices[@]}" | fzf --prompt='env> ')" || exit 1
-[[ -n "$sel_env" ]] || exit 1
+if [[ -n "$arg_env" ]]; then
+  [[ -n "${choice_file[$arg_env]+x}" ]] || die "нет окружения $arg_env (есть: ${env_choices[*]})"
+  sel_env="$arg_env"
+else
+  sel_env="$(printf '%s\n' "${env_choices[@]}" | fzf --prompt='env> ')" || exit 1
+  [[ -n "$sel_env" ]] || exit 1
+fi
 
 env_file="${choice_file[$sel_env]}"
 family="$(basename "$env_file")"
@@ -193,21 +208,25 @@ done < "$env_file"
 
 [[ ${#db_names[@]} -gt 0 ]] || die "в окружении '$family' нет БД (файл $env_file)"
 
-# fzf выдаёт две строки: нажатую клавишу (пусто для Enter) и выбранную строку «<db>\t[svc]»
-fzf_out="$(
-  for d in "${db_names[@]}"; do
-    printf '%s\t%s\n' "$d" "${svc_login[$d]+svc}"
-  done | fzf --prompt="$sel_env db> " --delimiter=$'\t' --expect=ctrl-s \
-             --header='Enter: личная учётка · Ctrl-S: МКС'
-)" || exit 1
-key="$(head -1 <<< "$fzf_out")"
-sel_db="$(sed -n 2p <<< "$fzf_out")"; sel_db="${sel_db%%$'\t'*}"
-[[ -n "$sel_db" ]] || exit 1
+if [[ -n "$arg_db" ]]; then
+  [[ -n "${db_login[$arg_db]+x}" ]] || die "в $sel_env нет БД $arg_db (есть: ${db_names[*]})"
+  sel_db="$arg_db"
+else
+  # fzf выдаёт две строки: нажатую клавишу (пусто для Enter) и выбранную строку «<db>\t[svc]»
+  header='Enter: личная учётка · Ctrl-S: МКС'
+  [[ "$as" == "svc" ]] && header='МКС-учётка (--svc)'
+  fzf_out="$(
+    for d in "${db_names[@]}"; do
+      printf '%s\t%s\n' "$d" "${svc_login[$d]+svc}"
+    done | fzf --prompt="$sel_env db> " --delimiter=$'\t' --expect=ctrl-s --header="$header"
+  )" || exit 1
+  sel_db="$(sed -n 2p <<< "$fzf_out")"; sel_db="${sel_db%%$'\t'*}"
+  [[ -n "$sel_db" ]] || exit 1
+  [[ "$(head -1 <<< "$fzf_out")" == "ctrl-s" ]] && as="svc"
+fi
 
-as="personal"
-if [[ "$key" == "ctrl-s" ]]; then
-  [[ -n "${svc_login[$sel_db]+x}" ]] || die "для $sel_db в $sel_env нет @svc-учётки (файл $env_file)"
-  as="svc"
+if [[ "$as" == "svc" && -z "${svc_login[$sel_db]+x}" ]]; then
+  die "для $sel_db в $sel_env нет @svc-учётки (файл $env_file)"
 fi
 
 # --- резолв параметров подключения ---

@@ -286,6 +286,46 @@ test_help() {
   [[ "$rc" == 0 ]] || { echo "FAIL - --help: код возврата $rc"; failures=$((failures + 1)); }
 }
 
+test_env_and_db_from_args() {
+  # given: стаб fzf с пустыми FZF_ENV и FZF_DB завершается ошибкой, то есть вызывать его нельзя
+  setup
+  # when / then
+  check "аргументы: без fzf" 'CONN=postgresql://me@db-prod:5432/prod_report' "$(run_ppg '' '' '' prod prod_report)"
+  check "аргументы: с --psql" \
+    'PSQL=-X -v ON_ERROR_STOP=1 -c select 1 postgresql://me@db-prod:5432/prod_report' \
+    "$(run_ppg '' '' '' prod prod_report --psql -c 'select 1')"
+  check "аргументы: только окружение, БД из fzf" 'CONN=postgresql://me@db-prod:5432/prod_config' \
+    "$(run_ppg '' prod_config '' prod)"
+  out="$(run_ppg '' '' '' prod prod_report --svc)"
+  check "--svc: МКС-учётка" 'CONN=postgresql://prod_report_mks@db-prod:5432/prod_report' "$out"
+  check "--svc: МКС-пароль" 'PASS=secret2' "$out"
+}
+
+test_wrong_env_or_db_in_args_fails() {
+  # given
+  setup
+  # when / then
+  out="$(run_ppg '' '' '' prdo prod_report)"; rc=$?
+  check_refused "нет окружения" 'нет окружения prdo' "$rc" "$out"
+  out="$(run_ppg '' '' '' prod prod_reprot)"; rc=$?
+  check_refused "нет БД" 'в prod нет БД prod_reprot' "$rc" "$out"
+  out="$(run_ppg '' '' '' prod prod_config --svc)"; rc=$?
+  check_refused "--svc без @svc" 'нет @svc-учётки' "$rc" "$out"
+  out="$(run_ppg '' '' '' prod prod_report extra)"; rc=$?
+  check_refused "лишний аргумент" 'неизвестный аргумент: extra' "$rc" "$out"
+}
+
+test_confirm_applies_to_args() {
+  # given
+  setup
+  echo '@confirm' >> "$WORK/cfg/env.d/prod"
+  echo нет > "$WORK/tty"
+  # when
+  out="$(run_ppg '' '' '' prod prod_report --psql -f fix.sql)"; rc=$?
+  # then
+  check_refused "@confirm при выборе аргументами" 'не подтверждено' "$rc" "$out"
+}
+
 for t in $(declare -F | awk '{print $3}' | grep '^test_'); do
   "$t"
   rm -rf "$WORK"
