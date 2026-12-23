@@ -10,7 +10,7 @@ cd "$(dirname "$0")" || exit 1
 brew bundle --file=Brewfile
 
 # install python
-PYVER="3.13.3"
+PYVER="3.13.18"
 pyenv install --skip-existing $PYVER && pyenv global $PYVER
 
 # node через fnm (из Brewfile): последний релиз линии, он же default; уже установленную версию fnm пропускает
@@ -26,6 +26,8 @@ stow git -t "$HOME"
 stow zsh -t "$HOME"
 stow vim -t "$HOME"
 stow postgresql -t "$HOME"
+# каталог назначения stow сам не создаёт, на чистой машине его ещё нет
+mkdir -p "$HOME/.config/zed"
 stow zed -t "$HOME/.config/zed"
 # каталоги в ~/.config (nvim, ghostty, tmux, yazi, git/ignore); цель и исключения — в dot_config/.stowrc
 (cd dot_config && stow .)
