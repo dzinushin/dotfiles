@@ -133,6 +133,7 @@ brew "helm"
 # базы данных
 brew "libpq", link: true # psql, pg_dump без сервера; keg-only, поэтому link
 brew "pgcli"
+brew "pg_activity" # top для PostgreSQL: ppg <окружение> <БД> --exec pg_activity
 brew "pspg" # пейджер для таблиц psql, включается в postgresql/.psqlrc
 cask "pgadmin4"
 cask "pgen"
