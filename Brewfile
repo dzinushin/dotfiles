@@ -192,6 +192,7 @@ cask "holst"
 
 # система и утилиты
 cask "lulu" # бесплатный файрвол
+cask "thaw" # менеджер строки меню
 cask "teddychan/tap/ice-2", trusted: true
 cask "raycast"
 cask "keepassxc"
