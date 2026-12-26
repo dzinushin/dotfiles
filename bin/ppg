@@ -4,11 +4,13 @@
 #
 # двухуровневый выбор: сначала окружение (prod / dev1..devN / stage / trial), потом БД.
 #
-# запуск: ppg [окружение [БД]] [--svc] [--uri | --psql [аргументы psql]]
+# запуск: ppg [окружение [БД]] [--svc] [--uri | --client <имя> | --psql [аргументы psql] | --exec <команда> [аргументы]]
 #   ppg                                       клиент из defaults (pgcli)
 #   ppg prod prod_report                      без fzf; только окружение — fzf спросит БД
 #   ppg prod prod_camunda --svc               МКС-учётка, как Ctrl-S в fzf
 #   ppg prod prod_report --uri | pbcopy       строка подключения с логином и паролем, без запуска клиента
+#   ppg prod prod_report --client dbeaver     другой клиент: pgcli, psql, lazysql, dbeaver
+#   ppg prod prod_report --exec pg_dump -s    любая команда с PGHOST, PGPORT, PGUSER, PGDATABASE, PGPASSWORD
 #   ppg --psql                                интерактивный psql
 #   ppg --psql -f fix.sql                     скрипт, до первой ошибки (-1 — одной транзакцией)
 #   ppg --psql --csv -c 'select …' > out.csv  выгрузка
@@ -16,6 +18,9 @@
 #   ppg --help                                эта справка
 # всё после --psql передаётся psql; с аргументами или stdin из файла добавляются -X (без .psqlrc)
 # и ON_ERROR_STOP=1. таймаут подключения — 5 с, другой задаёт PGCONNECT_TIMEOUT.
+#
+# dbeaver: временное подключение с открытой консолью; пароль ppg записывает в ~/.pgpass.
+# lazysql: SSL выключен, другой режим задаёт PGSSLMODE (prefer он не умеет).
 #
 # конфиг:
 #   ~/.config/ppg/defaults        глобальные дефолты: login, password, url, port, client
@@ -36,11 +41,13 @@
 #     @login <val>     дефолтный логин окружения (плейсхолдеры {n}, {db})
 #     @password <val>  дефолтный пароль окружения
 #     @svc <db> <login> <password>   МКС-учётка БД (плейсхолдеры {n}, {db} в login/password)
-#     @confirm         перед скриптом, -c или stdin через --psql просить ввести имя БД
+#     @confirm         перед --exec, а также скриптом, -c или stdin через --psql просить ввести имя БД;
+#                      dbeaver и lazysql открывать только на чтение
 #   строки БД: <db> [login] [password] [url]   ('-' в колонке = наследовать дефолт)
 #     в конце строки БД можно писать комментарий: « # текст»
 #
-# выбор БД в fzf: Enter — личная учётка, Ctrl-S — МКС-учётка из @svc (БД с ней помечены «svc»).
+# выбор БД в fzf: Enter — личная учётка, Ctrl-S — МКС-учётка из @svc (БД с ней помечены «svc»),
+# Ctrl-G — открыть в DBeaver (с --svc — под МКС-учёткой).
 #
 # резолв каждого поля (первое непустое, '-' пропускается):
 #   колонка БД  >  @-директива окружения  >  глобальный дефолт
@@ -88,15 +95,39 @@ urlencode() {
   printf '%s' "$out"
 }
 
+# записать пароль в ~/.pgpass, заменив прежний для той же учётки
+save_pgpass() { # <host> <port> <db> <login> <password>
+  local file="$HOME/.pgpass" key="" v tmp line
+  for v in "$1" "$2" "$3" "$4"; do
+    v="${v//\\/\\\\}"; key+="${v//:/\\:}:"
+  done
+  v="${5//\\/\\\\}"; v="${v//:/\\:}"
+  tmp="$(mktemp "$file.XXXXXX")"   # mktemp создаёт файл с правами 600
+  {
+    # берётся первая подходящая строка, поэтому своя должна стоять выше шаблонов с *
+    printf '%s\n' "$key$v"
+    if [[ -f "$file" ]]; then
+      while IFS= read -r line || [[ -n "$line" ]]; do
+        [[ "$line" == "$key"* ]] || printf '%s\n' "$line"
+      done < "$file"
+    fi
+  } > "$tmp"
+  mv "$tmp" "$file"
+}
+
 # справка — шапка этого файла
 usage() { sed -n '1d; /^set -euo/q; s/^# \{0,1\}//p' "$0"; }
 
 case "${1:-}" in -h|--help) usage; exit 0 ;; esac
 
-arg_env=""; arg_db=""; as="personal"; use_psql=0; print_uri=0
-while [[ $# -gt 0 && "$use_psql" == 0 ]]; do
+arg_env=""; arg_db=""; as="personal"; use_psql=0; use_exec=0; print_uri=0; arg_client=""
+while [[ $# -gt 0 && "$use_psql" == 0 && "$use_exec" == 0 ]]; do
   case "$1" in
     --psql) use_psql=1 ;;   # остаток аргументов — для psql
+    --exec) use_exec=1 ;;   # остаток — команда с аргументами
+    --client)
+      [[ -n "${2:-}" && "$2" != -* ]] || die "--client требует имя клиента (справка: ppg --help)"
+      arg_client="$2"; shift ;;
     --svc)  as="svc" ;;
     --uri)  print_uri=1 ;;
     *)
@@ -109,6 +140,9 @@ while [[ $# -gt 0 && "$use_psql" == 0 ]]; do
   shift
 done
 [[ "$print_uri" == 1 && "$use_psql" == 1 ]] && die "--uri и --psql вместе не используются"
+modes=$((print_uri + use_psql + use_exec)); [[ -n "$arg_client" ]] && modes=$((modes + 1))
+[[ "$modes" -le 1 ]] || die "--uri, --client, --psql и --exec вместе не используются"
+[[ "$use_exec" == 1 && $# -eq 0 ]] && die "--exec требует команду (справка: ppg --help)"
 
 [[ -d "$ENV_DIR" ]] || die "нет каталога окружений: $ENV_DIR"
 
@@ -232,14 +266,19 @@ else
   # fzf выдаёт две строки: нажатую клавишу (пусто для Enter) и выбранную строку «<db>\t[svc]»
   header='Enter: личная учётка · Ctrl-S: МКС'
   [[ "$as" == "svc" ]] && header='МКС-учётка (--svc)'
+  keys="ctrl-s"
+  [[ "$modes" == 0 ]] && { keys+=",ctrl-g"; header+=' · Ctrl-G: DBeaver'; }
   fzf_out="$(
     for d in "${db_names[@]}"; do
       printf '%s\t%s\n' "$d" "${svc_login[$d]+svc}"
-    done | fzf --prompt="$sel_env db> " --delimiter=$'\t' --expect=ctrl-s --header="$header"
+    done | fzf --prompt="$sel_env db> " --delimiter=$'\t' --expect="$keys" --header="$header"
   )" || exit 1
   sel_db="$(sed -n 2p <<< "$fzf_out")"; sel_db="${sel_db%%$'\t'*}"
   [[ -n "$sel_db" ]] || exit 1
-  [[ "$(head -1 <<< "$fzf_out")" == "ctrl-s" ]] && as="svc"
+  case "$(head -1 <<< "$fzf_out")" in
+    ctrl-s) as="svc" ;;
+    ctrl-g) arg_client="dbeaver" ;;
+  esac
 fi
 
 if [[ "$as" == "svc" && -z "${svc_login[$sel_db]+x}" ]]; then
@@ -271,7 +310,7 @@ if [[ "$print_uri" == 1 ]]; then
 fi
 conn_str="postgresql://$uri_login@$host/$uri_db"
 
-client=("$g_client")
+client=("${arg_client:-$g_client}")
 need_confirm=0
 if [[ "$use_psql" == 1 ]]; then
   client=(psql)
@@ -280,6 +319,12 @@ if [[ "$use_psql" == 1 ]]; then
     # .psqlrc печатает в stdout и портит выгрузку; без ON_ERROR_STOP скрипт идёт дальше после ошибки
     client+=(-X -v ON_ERROR_STOP=1 "$@")
   fi
+elif [[ "$use_exec" == 1 ]]; then
+  client=("$@")
+  need_confirm="$e_confirm"
+elif [[ "${client[0]}" == "lazysql" ]]; then
+  export PGSSLMODE="${PGSSLMODE:-disable}"
+  [[ "$e_confirm" == 1 ]] && client+=(-read-only)
 fi
 
 echo ">>>>>>> env=$sel_env  db=$sel_db  as=$as  client=${client[0]}" >&2
@@ -294,5 +339,31 @@ if [[ "$need_confirm" == 1 ]]; then
 fi
 
 export PGCONNECT_TIMEOUT="${PGCONNECT_TIMEOUT:-5}"
+db_host="${host%:*}"; db_port="${host##*:}"
+
+if [[ "${client[0]}" == "dbeaver" && "$use_exec" == 0 ]]; then
+  [[ "$db_host$sel_db$login" != *"|"* ]] || die "символ | в хосте, БД или логине DBeaver не принимает"
+  title="ppg $sel_env $sel_db"; [[ "$as" == "svc" ]] && title+=" svc"
+  spec="driver=postgresql|host=$db_host|port=$db_port|database=$sel_db|user=$login|name=$title"
+  spec+="|openConsole=true|create=true|save=false"
+  if [[ -n "$password" ]]; then
+    # password= в аргументах был бы виден в ps
+    save_pgpass "$db_host" "$db_port" "$sel_db" "$login" "$password"
+    spec+="|auth=postgres_pgpass"
+  fi
+  # не autoCommit=false: SELECT держал бы транзакцию, и сервер рвал бы соединение по таймауту
+  [[ "$e_confirm" == 1 ]] && spec+="|prop.options=-c default_transaction_read_only=on"
+  # запущенному приложению open аргументы не передаёт, а запуск напрямую при закрытом привязал бы его к терминалу
+  if pgrep -x dbeaver > /dev/null; then
+    # через симлинк Homebrew вызов зависает, не передав подключение
+    exec "$(realpath "$(command -v dbeaver)")" -con "$spec"
+  fi
+  exec open -a DBeaver --args -con "$spec"
+fi
+
 export PGPASSWORD="$password"
+if [[ "$use_exec" == 1 ]]; then
+  export PGHOST="$db_host" PGPORT="$db_port" PGUSER="$login" PGDATABASE="$sel_db"
+  exec "${client[@]}"
+fi
 exec "${client[@]}" "$conn_str"

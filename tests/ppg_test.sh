@@ -8,13 +8,12 @@ set -uo pipefail
 PPG="$(cd "$(dirname "$0")/../bin" && pwd)/ppg"
 failures=0
 
-setup() {
-  WORK="$(mktemp -d)"
-  mkdir -p "$WORK/stubs" "$WORK/cfg/env.d"
+# стабы общие для всех тестов: первый запуск каждого нового файла в macOS медленный
+make_stubs() {
 
   # стаб fzf: отдаёт строку, первая колонка которой равна FZF_ENV / FZF_DB;
   # при --expect первой строкой печатает нажатую клавишу (FZF_KEY, пусто = Enter)
-  cat > "$WORK/stubs/fzf" <<'STUB'
+  cat > "$STUBS/fzf" <<'STUB'
 #!/opt/homebrew/bin/bash
 want="" expect=0
 for a in "$@"; do
@@ -30,17 +29,43 @@ while IFS= read -r line; do
 done
 exit 1
 STUB
-  cat > "$WORK/stubs/fakeclient" <<'STUB'
+  cat > "$STUBS/fakeclient" <<'STUB'
 #!/opt/homebrew/bin/bash
 echo "CONN=$1"
 echo "PASS=$PGPASSWORD"
+echo "TIMEOUT=$PGCONNECT_TIMEOUT"
 STUB
-  cat > "$WORK/stubs/psql" <<'STUB'
+  cat > "$STUBS/psql" <<'STUB'
 #!/opt/homebrew/bin/bash
 echo "PSQL=$*"
 echo "PASS=$PGPASSWORD"
 STUB
-  chmod +x "$WORK/stubs/fzf" "$WORK/stubs/fakeclient" "$WORK/stubs/psql"
+  # DBeaver: «запущен», если есть файл dbeaver-running
+  cat > "$STUBS/pgrep" <<'STUB'
+#!/opt/homebrew/bin/bash
+[[ -f "$WORK/dbeaver-running" ]]
+STUB
+  local c
+  for c in open dbeaver-app lazysql; do
+    cat > "$STUBS/$c" <<'STUB'
+#!/opt/homebrew/bin/bash
+echo "CONN=${0##*/} $*"
+echo "PASS=${PGPASSWORD-нет}"
+echo "SSL=${PGSSLMODE-нет}"
+STUB
+  done
+  cat > "$STUBS/pgenv" <<'STUB'
+#!/opt/homebrew/bin/bash
+echo "CONN=$PGUSER:$PGPASSWORD@$PGHOST:$PGPORT/$PGDATABASE args=$*"
+STUB
+  chmod +x "$STUBS/"*
+  ln -s dbeaver-app "$STUBS/dbeaver"   # как у Homebrew
+}
+
+setup() {
+  WORK="$(mktemp -d)"
+  export WORK
+  mkdir -p "$WORK/cfg/env.d" "$WORK/home"
 
   cat > "$WORK/cfg/defaults" <<'CFG'
 login = me
@@ -61,8 +86,8 @@ CFG
 run_ppg() {
   local env="$1" db="$2" key="${3:-}"
   shift $(( $# < 3 ? $# : 3 ))
-  FZF_ENV="$env" FZF_DB="$db" FZF_KEY="$key" PPG_CONFIG_DIR="$WORK/cfg" \
-    PPG_TTY="$WORK/tty" PATH="$WORK/stubs:$PATH" "$PPG" "$@" > "$WORK/stdout" 2> "$WORK/stderr"
+  FZF_ENV="$env" FZF_DB="$db" FZF_KEY="$key" PPG_CONFIG_DIR="$WORK/cfg" HOME="$WORK/home" \
+    PPG_TTY="$WORK/tty" PATH="$STUBS:$PATH" "$PPG" "$@" > "$WORK/stdout" 2> "$WORK/stderr"
   local rc=$?
   cat "$WORK/stderr" "$WORK/stdout"
   return "$rc"
@@ -72,8 +97,8 @@ run_ppg() {
 run_ppg_in_terminal() {
   local env="$1" db="$2" key="${3:-}"
   shift 3
-  script -q /dev/null env FZF_ENV="$env" FZF_DB="$db" FZF_KEY="$key" PPG_CONFIG_DIR="$WORK/cfg" \
-    PPG_TTY="$WORK/tty" PATH="$WORK/stubs:$PATH" "$PPG" "$@" < /dev/null
+  script -q /dev/null env FZF_ENV="$env" FZF_DB="$db" FZF_KEY="$key" PPG_CONFIG_DIR="$WORK/cfg" HOME="$WORK/home" \
+    PPG_TTY="$WORK/tty" PATH="$STUBS:$PATH" "$PPG" "$@" < /dev/null
 }
 
 check() {
@@ -270,7 +295,6 @@ test_trailing_comment_is_ignored() {
 test_connect_timeout() {
   # given
   setup
-  echo 'echo "TIMEOUT=$PGCONNECT_TIMEOUT"' >> "$WORK/stubs/fakeclient"
   # when / then
   check "таймаут по умолчанию" 'TIMEOUT=5' "$(run_ppg prod prod_camunda)"
   check "таймаут из окружения" 'TIMEOUT=30' "$(PGCONNECT_TIMEOUT=30 run_ppg prod prod_camunda)"
@@ -351,9 +375,125 @@ test_login_is_escaped_for_client() {
   check "спецсимволы в логине" 'CONN=postgresql://us%40er@h:5432/mydb' "$(run_ppg dev mydb)"
 }
 
-for t in $(declare -F | awk '{print $3}' | grep '^test_'); do
-  "$t"
-  rm -rf "$WORK"
+test_client_option_overrides_default() {
+  # given
+  setup
+  # when / then
+  check "--client: выбранный клиент" 'PSQL=postgresql://me@db-prod:5432/prod_report' \
+    "$(run_ppg '' '' '' prod prod_report --client psql)"
+  out="$(run_ppg '' '' '' prod prod_report --client)"; rc=$?
+  check_refused "--client без имени" '--client требует имя' "$rc" "$out"
+  out="$(run_ppg '' '' '' prod prod_report --client lazysql --psql)"; rc=$?
+  check_refused "--client с --psql" 'вместе не используются' "$rc" "$out"
+}
+
+test_lazysql() {
+  # given
+  setup
+  # when / then
+  out="$(run_ppg '' '' '' prod prod_report --client lazysql)"
+  check "lazysql: подключение" 'CONN=lazysql postgresql://me@db-prod:5432/prod_report' "$out"
+  check "lazysql: пароль" 'PASS=mypass' "$out"
+  check "lazysql: SSL по умолчанию выключен" 'SSL=disable' "$out"
+  check "lazysql: PGSSLMODE из окружения" 'SSL=require' \
+    "$(PGSSLMODE=require run_ppg '' '' '' prod prod_report --client lazysql)"
+  echo '@confirm' >> "$WORK/cfg/env.d/prod"
+  check "lazysql: @confirm — только чтение" 'CONN=lazysql -read-only postgresql://' \
+    "$(run_ppg '' '' '' prod prod_report --client lazysql)"
+}
+
+test_dbeaver_cold_start() {
+  # given
+  setup
+  # when
+  out="$(run_ppg '' '' '' prod prod_report --client dbeaver)"
+  # then
+  check "dbeaver: закрыт — через open" 'CONN=open -a DBeaver --args -con driver=postgresql|host=db-prod|port=5432|database=prod_report|user=me|' "$out"
+  check "dbeaver: временное подключение с консолью" '|name=ppg prod prod_report|openConsole=true|create=true|save=false|auth=postgres_pgpass' "$out"
+  check "dbeaver: пароля нет в окружении" 'PASS=нет' "$out"
+  [[ "$out" != *mypass* ]] || { echo "FAIL - dbeaver: пароль в аргументах или выводе"; failures=$((failures + 1)); }
+  check "dbeaver: пароль в .pgpass" '=db-prod:5432:prod_report:me:mypass=' "=$(cat "$WORK/home/.pgpass")="
+  check "dbeaver: права .pgpass" '=600=' "=$(stat -f %Lp "$WORK/home/.pgpass")="
+}
+
+test_dbeaver_already_running() {
+  # given
+  setup
+  touch "$WORK/dbeaver-running"
+  echo '@confirm' >> "$WORK/cfg/env.d/prod"
+  # when
+  out="$(run_ppg '' '' '' prod prod_report --svc --client dbeaver)"
+  # then: open не передаёт аргументы запущенному приложению, а вызов через симлинк зависает
+  check "dbeaver: открыт — напрямую, не через симлинк" 'CONN=dbeaver-app -con driver=postgresql|' "$out"
+  check "dbeaver: МКС-учётка видна в имени" '|user=prod_report_mks|name=ppg prod prod_report svc|' "$out"
+  check "dbeaver: @confirm — только чтение" '|prop.options=-c default_transaction_read_only=on' "$out"
+  # с ручным коммитом SELECT держит транзакцию, и сервер рвёт соединение по таймауту
+  [[ "$out" != *autoCommit=false* ]] || { echo "FAIL - dbeaver: ручной коммит"; failures=$((failures + 1)); }
+}
+
+test_dbeaver_from_fzf() {
+  # given
+  setup
+  # when / then
+  check "ctrl-g: DBeaver" 'CONN=open -a DBeaver' "$(run_ppg prod prod_report ctrl-g)"
+  check "ctrl-g с --svc: МКС-учётка" '|user=prod_report_mks|' "$(run_ppg prod prod_report ctrl-g --svc)"
+}
+
+test_dbeaver_pgpass_keeps_other_entries() {
+  # given: чужие строки, старый пароль той же учётки и похожая БД
+  setup
+  printf '# мои\n*:*:*:*:other\ndb-prod:5432:prod_report:me:old\ndb-prod:5432:prod_report2:me:keep\n' > "$WORK/home/.pgpass"
+  printf '@url db-prod\nprod_report me n:e\\w\n' > "$WORK/cfg/env.d/prod"
+  # when: дважды
+  run_ppg '' '' '' prod prod_report --client dbeaver > /dev/null
+  run_ppg '' '' '' prod prod_report --client dbeaver > /dev/null
+  # then: своя строка первая (иначе сработает шаблон), одна, с экранированием
+  expected="$(printf '%s\n' 'db-prod:5432:prod_report:me:n\:e\\w' '# мои' '*:*:*:*:other' 'db-prod:5432:prod_report2:me:keep')"
+  [[ "$(cat "$WORK/home/.pgpass")" == "$expected" ]] && echo "ok   - .pgpass: чужие строки на месте" \
+    || { echo "FAIL - .pgpass:"; cat "$WORK/home/.pgpass"; failures=$((failures + 1)); }
+}
+
+test_dbeaver_rejects_separator_in_values() {
+  # given
+  setup
+  printf '@url h\nmydb us|er pw\n' > "$WORK/cfg/env.d/dev"
+  # when
+  out="$(run_ppg '' '' '' dev mydb --client dbeaver)"; rc=$?
+  # then
+  check_refused "dbeaver: | в логине" 'символ |' "$rc" "$out"
+}
+
+test_exec_passes_pg_environment() {
+  # given
+  setup
+  # when / then
+  check "--exec: PG* и аргументы команды" 'CONN=me:mypass@db-prod:5432/prod_report args=-t foo --svc' \
+    "$(run_ppg '' '' '' prod prod_report --exec pgenv -t foo --svc)"
+  out="$(run_ppg '' '' '' prod prod_report --exec)"; rc=$?
+  check_refused "--exec без команды" '--exec требует команду' "$rc" "$out"
+
+  # when / then: команда может писать в БД, поэтому @confirm действует и на неё
+  echo '@confirm' >> "$WORK/cfg/env.d/prod"
+  echo нет > "$WORK/tty"
+  out="$(run_ppg '' '' '' prod prod_report --exec pgenv)"; rc=$?
+  check_refused "@confirm с --exec" 'не подтверждено' "$rc" "$out"
+}
+
+# тесты независимы (у каждого свой $WORK), поэтому идут параллельно, до 8 сразу
+RESULTS="$(mktemp -d)"
+STUBS="$(mktemp -d)"
+make_stubs
+tests=($(declare -F | awk '{print $3}' | grep '^test_'))
+for t in "${tests[@]}"; do
+  while (( $(jobs -rp | wc -l) >= 8 )); do wait -n || true; done
+  ( "$t"; rm -rf "$WORK"; echo "$failures" > "$RESULTS/$t.failures" ) > "$RESULTS/$t.out" 2>&1 < /dev/null &
 done
+wait
+for t in "${tests[@]}"; do
+  cat "$RESULTS/$t.out"
+  # нет файла — тест оборвался
+  failures=$((failures + $(cat "$RESULTS/$t.failures" 2>/dev/null || echo 1)))
+done
+rm -rf "$RESULTS" "$STUBS"
 
 [[ "$failures" == 0 ]] && echo "все тесты прошли" || { echo "провалов: $failures"; exit 1; }
