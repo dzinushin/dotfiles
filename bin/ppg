@@ -173,23 +173,24 @@ add_choice() { # <имя> <файл> <endpoint>
 }
 for f in "$ENV_DIR"/*; do
   [[ -f "$f" ]] || continue
-  name="$(basename "$f")"
+  name="${f##*/}"
 
-  # явные инстансы: @instance <name> <host[:port]>
-  has_instance=0
-  while IFS= read -r il; do
-    il="$(trim "$il")"; il="$(trim "${il#@instance}")"
-    iname="${il%%[[:space:]]*}"
-    [[ -n "$iname" ]] || continue
-    add_choice "$iname" "$f" "$(trim "${il#"$iname"}")"
-    has_instance=1
-  done < <(grep -E '^[[:space:]]*@instance[[:space:]]' "$f" || true)
+  # без grep, awk и basename: запуск внешней программы под антивирусом занимает до 30 мс, на все файлы уходило 0,5 с
+  has_instance=0; range=""
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    if [[ "$line" =~ ^[[:space:]]*@instance[[:space:]]+([^[:space:]]+)(.*)$ ]]; then
+      # явный инстанс: @instance <name> <host[:port]>
+      iname="${BASH_REMATCH[1]}"
+      add_choice "$iname" "$f" "$(trim "${BASH_REMATCH[2]}")"
+      has_instance=1
+    elif [[ -z "$range" && "$line" =~ ^[[:space:]]*@instances[[:space:]]+([^[:space:]]+) ]]; then
+      range="${BASH_REMATCH[1]}"
+    fi
+  done < "$f"
   [[ "$has_instance" == 1 ]] && continue
 
   # шорткат: @instances a-b → <name>a..<name>b
-  inst_line="$(grep -E '^[[:space:]]*@instances[[:space:]]' "$f" | head -1 || true)"
-  if [[ -n "$inst_line" ]]; then
-    range="$(awk '{print $2}' <<< "$inst_line")"
+  if [[ -n "$range" ]]; then
     lo="${range%%-*}"; hi="${range##*-}"
     if [[ "$lo" =~ ^[0-9]+$ && "$hi" =~ ^[0-9]+$ ]]; then
       for ((i = lo; i <= hi; i++)); do
