@@ -222,6 +222,36 @@ CFG
   check "пароль из колонки" 'PASS=secret' "$out"
 }
 
+test_env_list() {
+  # given: одиночное окружение, явные инстансы и диапазон последней строкой без перевода строки
+  setup
+  printf '@instance dev01 host-a:1\n@instance dev02\nmydb\n' > "$WORK/cfg/env.d/dev"
+  printf '@url h{n}\nmydb\n@instances 1-3' > "$WORK/cfg/env.d/stand"
+  # when: в PATH только стаб fzf — каждая внешняя программа до списка задерживает его на десятки мс
+  mkdir "$WORK/bin"
+  printf '#!/bin/bash\necho "$(</dev/stdin)" > "$WORK/envs"\nexit 1\n' > "$WORK/bin/fzf"
+  chmod +x "$WORK/bin/fzf"
+  PPG_CONFIG_DIR="$WORK/cfg" PATH="$WORK/bin" "$PPG" 2> "$WORK/stderr"
+  # then
+  check "список окружений без внешних программ" '=dev01 dev02 prod stand1 stand2 stand3=' \
+    "=$(paste -sd' ' "$WORK/envs")= $(cat "$WORK/stderr")"
+  check "@instances: номер стенда в {n}" 'CONN=postgresql://me@h2:5432/mydb' "$(run_ppg stand2 mydb)"
+}
+
+test_values_inherit_from_defaults() {
+  # given
+  setup
+  printf 'password = defpass\nurl = {db}-host\nport = 6432\n' >> "$WORK/cfg/defaults"
+  printf 'mydb\nother - - own-host\n' > "$WORK/cfg/env.d/dev"
+  # when / then
+  out="$(run_ppg dev mydb)"
+  check "defaults: логин, хост с {db} и порт" 'CONN=postgresql://me@mydb-host:6432/mydb' "$out"
+  check "defaults: пароль" 'PASS=defpass' "$out"
+  out="$(run_ppg dev other)"
+  check "«-» в колонке: логин из defaults" 'CONN=postgresql://me@own-host:6432/other' "$out"
+  check "«-» в колонке: пароль из defaults" 'PASS=defpass' "$out"
+}
+
 test_psql_stdin_script_is_protected() {
   # given
   setup
