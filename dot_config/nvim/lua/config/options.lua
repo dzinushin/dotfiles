@@ -41,6 +41,17 @@ vim.o.relativenumber = true
 -- global yanking with the OS clipboard
 vim.o.clipboard = "unnamedplus"
 
+-- команды normal и visual в русской раскладке: ш — это i, вв — dd, <leader>аа — <leader>ff.
+-- таблица под Apple «Russian» (не «PC»): ё лежит на клавише \.
+-- только кириллица и №: $ % ^ & * @ в этой раскладке дают другие ASCII-знаки, и их замена
+-- сломала бы английскую. текст в insert, аргументы f/r и команды после `:` не переводятся
+local ru, en = "йцукенгшщзфывапролдячсмитьхъжэбюё", "qwertyuiopasdfghjklzxcvbnm[];',.\\"
+local RU, EN = "ЙЦУКЕНГШЩЗФЫВАПРОЛДЯЧСМИТЬХЪЖЭБЮЁ№", 'QWERTYUIOPASDFGHJKLZXCVBNM{}:"<>|#'
+local function esc(s)
+  return vim.fn.escape(s, [[;,."|\]])
+end
+vim.o.langmap = esc(ru) .. ";" .. esc(en) .. "," .. esc(RU) .. ";" .. esc(EN)
+
 -- новое окно появляется там, куда смотрит взгляд: снизу и справа
 vim.o.splitbelow = true
 vim.o.splitright = true

@@ -11,12 +11,23 @@ return {
       },
     },
   },
+  -- грузится по require при запуске jsonls
+  { "b0o/SchemaStore.nvim", lazy = true },
   {
     "neovim/nvim-lspconfig",
     config = function()
       -- на 0.11+ конфиги серверов приезжают из lsp/*.lua внутри nvim-lspconfig,
       -- поднимать сервер руками через vim.lsp.start не нужно —
       -- включением занимается mason-lspconfig (см. plugins/mason.lua)
+
+      -- jsonls сам схем не знает (yamlls берёт их со schemastore.org без настройки).
+      -- в before_init, а не сразу в settings: каталог схем не нужен на каждом старте nvim
+      vim.lsp.config("jsonls", {
+        settings = { json = { validate = { enable = true } } },
+        before_init = function(_, config)
+          config.settings.json.schemas = require("schemastore").json.schemas()
+        end,
+      })
 
       -- кеймапы навешиваются только там, где сервер реально подключился
       vim.api.nvim_create_autocmd("LspAttach", {

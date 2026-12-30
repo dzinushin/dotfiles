@@ -47,7 +47,9 @@ end, { expr = true, silent = true, desc = "prev completion item" })
 
 -- buffers
 map("n", "<leader>n", "<cmd>enew<cr>", { desc = "new buffer" })
-map("n", "<C-q>", "<cmd>bd<cr>", { desc = "delete buffer" })
+-- не :bd: он закрывает и окно, и если рядом только neo-tree, close_if_last_window
+-- завершает nvim, хотя другие буферы ещё открыты
+map("n", "<C-q>", function() Snacks.bufdelete() end, { desc = "delete buffer" })
 
 -- переключение буферов — нативные ]b/[b и ]B/[B (первый/последний) из 0.11,
 -- со счётчиком: 3]b прыгает через три буфера. своих маппингов не держим:
@@ -81,5 +83,11 @@ map("n", "<leader>x", "<cmd>.lua<cr>", { desc = "source current line" })
 map("v", "<leader>x", ":lua<cr>", { desc = "source selection" })
 
 map("n", "<leader>u", "<cmd>Lazy update<cr>", { desc = "Lazy update" })
+
+-- встроенный плагин (0.12), грузится при первом вызове
+map("n", "<leader>U", function()
+  vim.cmd.packadd("nvim.undotree")
+  vim.cmd.Undotree()
+end, { desc = "undo tree" })
 
 -- группы леадер-префиксов объявлены в спеке which-key (plugins/which-key.lua)
