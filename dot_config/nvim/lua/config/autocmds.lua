@@ -33,6 +33,16 @@ vim.api.nvim_create_autocmd("BufRead", {
   end,
 })
 
+-- меню дополнения в `:`, `/` и `?` всплывает по мере набора (:help cmdline-autocompletion)
+local cmdline_group = vim.api.nvim_create_augroup("CmdlineAutocomplete", {})
+vim.api.nvim_create_autocmd("CmdlineChanged", {
+  group = cmdline_group,
+  pattern = { ":", "/", "?" },
+  callback = function()
+    vim.fn.wildtrigger()
+  end,
+})
+
 -- скопированный и вставленный текст подсвечивается на 200 мс
 local highlight_yank_group = vim.api.nvim_create_augroup("HighlightYank", {})
 vim.api.nvim_create_autocmd({ "TextYankPost", "TextPutPost" }, {

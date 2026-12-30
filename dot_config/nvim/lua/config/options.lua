@@ -92,7 +92,15 @@ vim.o.complete = ".^10,o,w^5,b^5"
 -- nearest (0.12) сортирует кандидатов по близости к курсору
 vim.o.completeopt = "menu,menuone,noselect,popup,fuzzy,nearest"
 vim.o.pumborder = "rounded"
+
+-- то же меню в командной строке: поднимает его wildtrigger() из config/autocmds.lua.
+-- noselect — <CR> выполняет набранное, а не первый пункт; lastused — свежие буферы сверху
+vim.o.wildmode = "noselect:lastused,full"
+vim.opt.wildoptions:append("fuzzy")
+
 vim.o.pummaxwidth = 60
+-- без предела длинный список (`:h a`) закрывает весь экран
+vim.o.pumheight = 12
 
 -- одна рамка на все плавающие окна: hover, signature help, диагностика, floats плагинов.
 -- задавать border в каждом vim.diagnostic/lsp-вызове больше не нужно

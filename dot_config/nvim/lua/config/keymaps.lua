@@ -45,6 +45,13 @@ map("i", "<S-Tab>", function()
   return "<S-Tab>"
 end, { expr = true, silent = true, desc = "prev completion item" })
 
+-- стрелки листают историю команд и при открытом меню дополнения, по меню ходит <Tab>
+for _, key in ipairs({ "<Up>", "<Down>" }) do
+  map("c", key, function()
+    return vim.fn.wildmenumode() == 1 and "<C-e>" .. key or key
+  end, { expr = true, desc = "command history" })
+end
+
 -- buffers
 map("n", "<leader>n", "<cmd>enew<cr>", { desc = "new buffer" })
 -- не :bd: он закрывает и окно, и если рядом только neo-tree, close_if_last_window
