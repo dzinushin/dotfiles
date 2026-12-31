@@ -68,6 +68,9 @@ map("n", "<leader>sh", "<cmd>split<cr>", { desc = "split window horizontally" })
 map("n", "<leader>sv", "<cmd>vsplit<cr>", { desc = "split window vertically" })
 map("n", "<leader>si", "<cmd>resize +2<cr>", { desc = "increase window height" })
 map("n", "<leader>sd", "<cmd>resize -2<cr>", { desc = "decrease window height" })
+-- ZZ/ZQ закрывают одно окно, и рядом с neo-tree их приходится жать дважды.
+-- без `!`: несохранённые правки не теряются
+map("n", "ZA", "<cmd>qa<cr>", { desc = "quit all" })
 
 -- прыжки по диагностике. дублируют нативные ]d/[d из 0.11, оставлены как привычка.
 -- opts.float депрекейтнут (удалят в 0.14) — всплывающее окно поднимаем через on_jump
