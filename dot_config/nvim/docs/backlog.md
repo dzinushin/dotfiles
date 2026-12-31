@@ -15,6 +15,22 @@
 - **lazygit для текущего файла** — `Snacks.lazygit.log_file()` на `<leader>gL`
   (история файла, Show History в IDEA).
 
+## К релизу 0.14 (в майлстоуне — 01.04.2027)
+
+Сверено 31.12.2026. Что меняется — `:h news` после обновления или
+[news](https://neovim.io/doc/user/news/), сроки —
+[майлстоуны](https://github.com/neovim/neovim/milestones).
+
+- **До обновления — `:Lazy update`.** В 0.14 удалены вызовы LSP-клиента через точку
+  (`client.stop()` вместо `client:stop()`). Они есть в коде nvim-lspconfig, mini.nvim, snacks,
+  lazydev и telescope-file-browser; часть может быть ветками для старых версий, не проверено.
+- **После обновления** — `:checkhealth vim.deprecated` и цвета lazygit (`<leader>gg`):
+  `:terminal` переходит на libghostty с другой палитрой, свои цвета — `g:terminal_color_x`.
+- **Уйти от `vim.opt`** — в 0.14 его хотят объявить нежелательным, к 1.0 убрать
+  ([#20451](https://github.com/neovim/neovim/issues/20451)). Здесь он в `config/options.lua`
+  (`messagesopt`, `fillchars`, `wildoptions`) и `config/lazy.lua` (`rtp`). Не спешить: сначала
+  посмотреть, чем предложат заменить `:append()`.
+
 ## Документация
 
 - **Оглавление `docs/README.md`** — список docs и шпаргалок переезжает из главного
